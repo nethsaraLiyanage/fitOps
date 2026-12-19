@@ -154,7 +154,7 @@ const Attendance = () => {
 
         <TabsContent value="heatmap">
           <div className="glass-card p-5">
-            <h3 className="text-sm font-medium text-foreground mb-4">Peak Hour Heatmap</h3>
+            <h3 className="text-base font-semibold text-foreground mb-4">Peak Hour Heatmap</h3>
             {heatmapRows.length === 0 ? (
               <p className="text-sm text-muted-foreground">No check-ins recorded in the last eight weeks.</p>
             ) : (

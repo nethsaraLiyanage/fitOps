@@ -16,6 +16,7 @@ import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 import { useAuth } from "@/components/auth/auth-context";
 import { axisTick, chartGrid, chartSeries } from "@/components/shared/chart-theme";
 import { ChartTooltip } from "@/components/shared/ChartTooltip";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 const Index = () => {
   const { user } = useAuth();
@@ -46,13 +47,12 @@ const Index = () => {
 
   return (
     <>
+      {/* The shared header, so the dashboard's title lines up with every other page's. */}
+      <PageHeader
+        title="Dashboard"
+        description={`Welcome back${user ? `, ${user.name.split(" ")[0]}` : ""}. Here's your gym overview.`}
+      />
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Welcome back{user ? `, ${user.name.split(" ")[0]}` : ""}. Here's your gym overview.
-          </p>
-        </div>
 
         <QueryErrorBanner queries={[membersQuery, planFeesQuery, equipmentQuery, inventoryQuery, summaryQuery, activityQuery]} />
 
@@ -110,7 +110,7 @@ const Index = () => {
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="glass-card p-5">
-            <h3 className="text-sm font-medium text-foreground mb-4">Membership Growth</h3>
+            <h3 className="text-base font-semibold text-foreground mb-4">Membership Growth</h3>
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={membershipData}>
                 <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
@@ -123,7 +123,7 @@ const Index = () => {
           </div>
 
           <div className="glass-card p-5">
-            <h3 className="text-sm font-medium text-foreground mb-4">Average Daily Attendance</h3>
+            <h3 className="text-base font-semibold text-foreground mb-4">Average Daily Attendance</h3>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={attendanceData}>
                 <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
@@ -143,7 +143,7 @@ const Index = () => {
           <TodaySessionsCard />
 
           <div className="glass-card p-5">
-            <h3 className="text-sm font-medium text-foreground mb-4">Recent Activity</h3>
+            <h3 className="text-base font-semibold text-foreground mb-4">Recent Activity</h3>
             {activity.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing has happened yet today.</p>
             ) : (

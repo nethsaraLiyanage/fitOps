@@ -108,7 +108,7 @@ const Inventory = () => {
               </div>
 
               <div>
-                <h4 className="text-sm font-medium text-foreground mb-3">Stock Movement</h4>
+                <h4 className="text-sm font-semibold text-foreground mb-3">Stock Movement</h4>
                 {selected.movements.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No stock movements logged yet.</p>
                 ) : (

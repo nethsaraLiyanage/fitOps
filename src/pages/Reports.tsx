@@ -59,7 +59,7 @@ const Reports = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="glass-card p-5">
-          <h3 className="text-sm font-medium text-foreground mb-4">Membership Trends</h3>
+          <h3 className="text-base font-semibold text-foreground mb-4">Membership Trends</h3>
           <ResponsiveContainer width="100%" height={280}>
             <ComposedChart data={memberTrend}>
               <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
@@ -75,7 +75,7 @@ const Reports = () => {
         </div>
 
         <div className="glass-card p-5">
-          <h3 className="text-sm font-medium text-foreground mb-4">Attendance Trend</h3>
+          <h3 className="text-base font-semibold text-foreground mb-4">Attendance Trend</h3>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={attendanceTrend}>
               <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
@@ -88,7 +88,7 @@ const Reports = () => {
         </div>
 
         <div className="glass-card p-5 lg:col-span-2">
-          <h3 className="text-sm font-medium text-foreground mb-4">Equipment by Category</h3>
+          <h3 className="text-base font-semibold text-foreground mb-4">Equipment by Category</h3>
           {equipmentByCategory.length === 0 ? (
             <p className="text-sm text-muted-foreground">{isLoading ? "Loading…" : "No equipment recorded yet."}</p>
           ) : (

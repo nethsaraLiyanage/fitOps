@@ -149,9 +149,9 @@ const Classes = () => {
                           {blocks.map((block) => (
                             <div key={block.id} className={cn("rounded-md border px-2 py-1", levelStyles[block.level])}>
                               <p className="text-xs font-semibold truncate">{block.title}</p>
-                              <p className="text-[10px] opacity-80 truncate">{block.discipline}</p>
-                              <p className="text-[10px] opacity-80 truncate">{block.coach} · {fmt(block.startTime)} · {block.durationMin}m</p>
-                              <p className="text-[10px] opacity-70 truncate">{block.ring}</p>
+                              <p className="text-xs opacity-80 truncate">{block.discipline}</p>
+                              <p className="text-xs opacity-80 truncate">{block.coach} · {fmt(block.startTime)} · {block.durationMin}m</p>
+                              <p className="text-xs opacity-70 truncate">{block.ring}</p>
                             </div>
                           ))}
                         </div>
@@ -177,7 +177,7 @@ const Classes = () => {
                     <h3 className="text-sm font-semibold text-foreground">{c.title}</h3>
                     <p className="text-xs text-muted-foreground">{c.discipline} · {c.coach} · {c.ring}</p>
                   </div>
-                  <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-medium", levelStyles[c.level])}>{c.level}</span>
+                  <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", levelStyles[c.level])}>{c.level}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {c.day} · {fmt(c.startTime)} — {c.durationMin} min

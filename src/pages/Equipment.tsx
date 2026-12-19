@@ -115,7 +115,7 @@ const Equipment = () => {
               </div>
 
               <div>
-                <h4 className="text-sm font-medium text-foreground mb-3">Maintenance History</h4>
+                <h4 className="text-sm font-semibold text-foreground mb-3">Maintenance History</h4>
                 {selected.maintenanceLogs.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No maintenance logged yet.</p>
                 ) : (

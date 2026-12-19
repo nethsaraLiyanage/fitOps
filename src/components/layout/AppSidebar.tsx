@@ -1,5 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
+import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import {
   Sidebar,
@@ -16,9 +17,16 @@ import {
 import { navItems } from "./nav-items";
 
 export function AppSidebar() {
-  const { state, toggleSidebar } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar();
   const location = useLocation();
+  // On phones the sidebar is a drawer that always shows labels. Below 1024px the desktop sidebar starts collapsed,
+  // and the drawer inherited that, so it opened as a column of unlabelled icons.
+  const collapsed = !isMobile && state === "collapsed";
+
+  // Close the drawer once a page is picked; it used to stay over the page just navigated to.
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [location.pathname, isMobile, setOpenMobile]);
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
@@ -67,9 +75,11 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-2">
+      <SidebarFooter className={isMobile ? "hidden" : "p-2"}>
         <button
+          type="button"
           onClick={toggleSidebar}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className="flex w-full items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
         >
           <ChevronLeft

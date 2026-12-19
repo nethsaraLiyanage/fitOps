@@ -13,7 +13,7 @@ export function UnverifiedPaymentsCard({ members, planFees }: { members: Member[
     <div className="glass-card p-5">
       <div className="flex items-start justify-between mb-4">
         <div>
-          <h3 className="text-sm font-medium text-foreground">Unverified Payments</h3>
+          <h3 className="text-base font-semibold text-foreground">Unverified Payments</h3>
           <p className="text-xs text-muted-foreground">{currentMonthLabel()}</p>
         </div>
         {rows.length > 0 && (

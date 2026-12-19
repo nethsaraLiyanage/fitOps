@@ -135,7 +135,7 @@ const Settings = () => {
 
         <TabsContent value="gym">
           <div className="glass-card p-6 max-w-2xl space-y-6">
-            <h3 className="text-lg font-semibold text-foreground">Gym Profile</h3>
+            <h3 className="text-base font-semibold text-foreground">Gym Profile</h3>
             <Form {...gymForm}>
               <form onSubmit={gymForm.handleSubmit(handleGymSubmit)} className="space-y-6">
                 {!isAdmin && <p className="text-sm text-muted-foreground">Only an administrator can change the gym profile.</p>}
@@ -208,7 +208,7 @@ const Settings = () => {
 
         <TabsContent value="account">
           <div className="glass-card p-6 max-w-2xl space-y-6">
-            <h3 className="text-lg font-semibold text-foreground">Admin Account</h3>
+            <h3 className="text-base font-semibold text-foreground">Admin Account</h3>
 
             <Form {...accountForm}>
               <form onSubmit={accountForm.handleSubmit(handleAccountSubmit)} className="space-y-6">
@@ -296,7 +296,7 @@ const Settings = () => {
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary mb-3">
                   <item.icon className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <h4 className="text-sm font-medium text-foreground">{item.title}</h4>
+                <h4 className="text-sm font-semibold text-foreground">{item.title}</h4>
                 <p className="text-xs text-muted-foreground mt-1">{item.desc}</p>
                 <span className="inline-block mt-3 text-xs font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded">
                   Coming Soon

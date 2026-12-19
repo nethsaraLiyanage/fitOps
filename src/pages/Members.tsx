@@ -78,7 +78,7 @@ const MemberProfile = ({
         {member.name.split(" ").map((n) => n[0]).join("")}
       </div>
       <div>
-        <h3 className="text-lg font-semibold text-foreground">{member.name}</h3>
+        <h3 className="text-base font-semibold text-foreground">{member.name}</h3>
         <p className="text-sm text-muted-foreground">{member.email}</p>
         <p className="text-xs font-mono text-muted-foreground">{member.membershipId}</p>
         <StatusBadge status={member.status} />
