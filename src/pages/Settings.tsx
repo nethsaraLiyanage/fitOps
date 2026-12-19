@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -122,7 +121,7 @@ const Settings = () => {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader title="Settings" description="Manage your gym and account settings" />
       <QueryErrorBanner queries={[gymProfileQuery]} />
 
@@ -305,7 +304,7 @@ const Settings = () => {
           </div>
         </TabsContent>
       </Tabs>
-    </DashboardLayout>
+    </>
   );
 };
 

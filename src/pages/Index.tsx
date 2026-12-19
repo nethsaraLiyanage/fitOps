@@ -1,6 +1,5 @@
 import { Users, Dumbbell, Package, UserCheck, ShieldAlert } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { UnverifiedPaymentsCard } from "@/components/members/UnverifiedPaymentsCard";
 import { TodaySessionsCard } from "@/components/classes/TodaySessionsCard";
 import { useMembersQuery, usePlanFeesQuery } from "@/components/members/use-members";
@@ -62,7 +61,7 @@ const Index = () => {
   const joinedThisMonth = membershipData.at(-1)?.new ?? 0;
 
   return (
-    <DashboardLayout>
+    <>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
@@ -184,7 +183,7 @@ const Index = () => {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 };
 

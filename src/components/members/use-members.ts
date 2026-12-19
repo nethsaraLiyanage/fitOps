@@ -110,5 +110,7 @@ export function useUpdatePayment(planFees: PlanFees | undefined) {
     onSuccess: (member) => {
       queryClient.setQueryData<Member[]>(["members"], (prev) => prev?.map((m) => (m.id === member.id ? member : m)));
     },
+    // Rapid toggles can resolve out of order; once they settle, take the server's word for it.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["members"] }),
   });
 }

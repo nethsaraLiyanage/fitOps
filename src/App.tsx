@@ -6,6 +6,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { GymTimeZoneGate } from "@/components/auth/GymTimeZoneGate";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import Login from "./pages/Login.tsx";
 import Index from "./pages/Index.tsx";
 import Members from "./pages/Members.tsx";
@@ -34,15 +35,17 @@ const App = () => (
                   <GymTimeZoneGate>
                     <ErrorBoundary>
                       <Routes>
-                        <Route path="/" element={<Index />} />
-                        <Route path="/members" element={<Members />} />
-                        <Route path="/equipment" element={<Equipment />} />
-                        <Route path="/inventory" element={<Inventory />} />
-                        <Route path="/attendance" element={<Attendance />} />
-                        <Route path="/classes" element={<Classes />} />
-                        <Route path="/reports" element={<Reports />} />
-                        <Route path="/settings" element={<Settings />} />
-                        <Route path="*" element={<NotFound />} />
+                        <Route element={<DashboardLayout />}>
+                          <Route path="/" element={<Index />} />
+                          <Route path="/members" element={<Members />} />
+                          <Route path="/equipment" element={<Equipment />} />
+                          <Route path="/inventory" element={<Inventory />} />
+                          <Route path="/attendance" element={<Attendance />} />
+                          <Route path="/classes" element={<Classes />} />
+                          <Route path="/reports" element={<Reports />} />
+                          <Route path="/settings" element={<Settings />} />
+                          <Route path="*" element={<NotFound />} />
+                        </Route>
                       </Routes>
                     </ErrorBoundary>
                   </GymTimeZoneGate>

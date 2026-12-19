@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { CheckInCombobox } from "@/components/attendance/CheckInCombobox";
@@ -122,7 +121,7 @@ const Attendance = () => {
   ];
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader
         title="Attendance"
         description={`${records.length} check-ins today · ${inGym} in the gym now`}
@@ -210,7 +209,7 @@ const Attendance = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </DashboardLayout>
+    </>
   );
 };
 

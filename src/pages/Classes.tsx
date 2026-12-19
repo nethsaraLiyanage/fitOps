@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { DataTable, Column } from "@/components/shared/DataTable";
@@ -116,7 +115,7 @@ const Classes = () => {
   ];
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader
         title="Classes"
         description="Session tracking, time blocking and coach scheduling across every discipline"
@@ -212,7 +211,7 @@ const Classes = () => {
         onSubmit={handleComplete}
         pending={completeSessionMutation.isPending}
       />
-    </DashboardLayout>
+    </>
   );
 };
 

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -8,7 +7,7 @@ import { UserPlus, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AddMemberDialog, MemberFormValues } from "@/components/members/AddMemberDialog";
 import { MemberActions } from "@/components/members/MemberActions";
 import { MemberPayments } from "@/components/members/MemberPayments";
@@ -184,7 +183,7 @@ const Members = () => {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader
         title="Members"
         description={`${members.length} total members`}
@@ -229,6 +228,7 @@ const Members = () => {
         <DialogContent className="bg-card border-border max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-foreground">Member Profile</DialogTitle>
+            <DialogDescription className="sr-only">Details, payments and actions for the selected member.</DialogDescription>
           </DialogHeader>
           {selectedMember && planFees && (
             <MemberProfile
@@ -236,7 +236,11 @@ const Members = () => {
               planFees={planFees}
               readOnly={!isAdmin}
               onUpdatePayment={(period, patch) =>
-                updatePaymentMutation.mutate({ memberId: selectedMember.id, period, patch })
+                updatePaymentMutation.mutate(
+                  { memberId: selectedMember.id, period, patch },
+                  // The optimistic edit is rolled back; say so instead of silently flipping the toggle back.
+                  { onError: (error) => toast.error("Payment not updated", { description: error.message }) },
+                )
               }
             />
           )}
@@ -244,7 +248,7 @@ const Members = () => {
       </Dialog>
 
       <AddMemberDialog open={addOpen} onOpenChange={setAddOpen} onSubmit={handleAdd} />
-    </DashboardLayout>
+    </>
   );
 };
 

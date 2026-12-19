@@ -1,4 +1,3 @@
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,7 +56,7 @@ const Reports = () => {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader title="Reports & Analytics" description="Insights into gym performance" />
       <QueryErrorBanner queries={[summaryQuery]} />
 
@@ -137,7 +136,7 @@ const Reports = () => {
           )}
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 };
 

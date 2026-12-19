@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -74,7 +73,7 @@ const Inventory = () => {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader
         title="Inventory"
         description={`${inventory.filter((i) => i.status === "critical" || i.status === "low").length} items need attention`}
@@ -146,7 +145,7 @@ const Inventory = () => {
         onOpenChange={(open) => !open && setAdjustDirection(null)}
         onSubmit={handleAdjustStock}
       />
-    </DashboardLayout>
+    </>
   );
 };
 

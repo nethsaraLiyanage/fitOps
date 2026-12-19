@@ -27,8 +27,11 @@ const statusConfig: Record<Status, { label: string; className: string }> = {
   overdue: { label: "Overdue", className: "status-critical" },
 };
 
-export function StatusBadge({ status }: { status: Status }) {
-  const config = statusConfig[status];
+/** An unrecognised status (say, a new one added server-side) renders as itself rather than crashing the page. */
+const fallback = (status: string) => ({ label: status.charAt(0).toUpperCase() + status.slice(1), className: "bg-muted text-muted-foreground" });
+
+export function StatusBadge({ status }: { status: Status | (string & {}) }) {
+  const config = statusConfig[status as Status] ?? fallback(status);
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", config.className)}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" />

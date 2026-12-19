@@ -8,27 +8,32 @@ import { TestQueryProvider } from "@/test/render-with-providers";
 import { initialMembers, TEST_PLAN_FEES } from "@/components/members/member-data";
 import { ApiError } from "@/lib/api-client";
 
-vi.mock("@/components/members/members-api", () => ({
-  fetchMembers: vi.fn(async () => initialMembers),
-  fetchPlanFees: vi.fn(async () => TEST_PLAN_FEES),
-  createMemberRequest: vi.fn(async () => initialMembers[0]),
-  updateMemberRequest: vi.fn(async (memberId: string, values: Record<string, unknown>) => ({
-    ...initialMembers.find((m) => m.id === memberId),
-    ...values,
-  })),
-  setMemberStatusRequest: vi.fn(async (memberId: string, status: string) => ({
-    ...initialMembers.find((m) => m.id === memberId),
-    status,
-  })),
-  updatePaymentRequest: vi.fn(async (memberId: string, period: string, patch: Record<string, unknown>) => {
-    const member = initialMembers.find((m) => m.id === memberId);
+/** A tiny in-memory server: edits persist, so a refetch after a save returns what was saved. Reset per test. */
+const { db } = vi.hoisted(() => ({ db: { members: [] as typeof import("@/components/members/member-data").initialMembers } }));
+
+vi.mock("@/components/members/members-api", () => {
+  const replace = (memberId: string, change: (m: (typeof db.members)[number]) => (typeof db.members)[number]) => {
+    const member = db.members.find((m) => m.id === memberId);
     if (!member) throw new Error("member not found");
-    return {
-      ...member,
-      payments: member.payments.map((p) => (p.period === period ? { ...p, ...patch } : p)),
-    };
-  }),
-}));
+    const updated = change(member);
+    db.members = db.members.map((m) => (m.id === memberId ? updated : m));
+    return updated;
+  };
+  return {
+    fetchMembers: vi.fn(async () => db.members),
+    fetchPlanFees: vi.fn(async () => TEST_PLAN_FEES),
+    createMemberRequest: vi.fn(async () => db.members[0]),
+    updateMemberRequest: vi.fn(async (memberId: string, values: Record<string, unknown>) => replace(memberId, (m) => ({ ...m, ...values }))),
+    setMemberStatusRequest: vi.fn(async (memberId: string, status: "active" | "expired") => replace(memberId, (m) => ({ ...m, status }))),
+    updatePaymentRequest: vi.fn(async (memberId: string, period: string, patch: Record<string, unknown>) =>
+      replace(memberId, (m) => ({ ...m, payments: m.payments.map((p) => (p.period === period ? { ...p, ...patch } : p)) })),
+    ),
+  };
+});
+
+beforeEach(() => {
+  db.members = structuredClone(initialMembers);
+});
 
 /** AuthProvider restores the signed-in user from this key on mount. */
 const signInAs = (role: "Administrator" | "Staff") =>

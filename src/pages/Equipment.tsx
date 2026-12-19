@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -67,7 +66,7 @@ const Equipment = () => {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader
         title="Equipment"
         description={`${equipment.length} items tracked`}
@@ -149,7 +148,7 @@ const Equipment = () => {
       <AddEquipmentDialog open={addOpen} onOpenChange={setAddOpen} onSubmit={handleAdd} />
       <UpdateStatusDialog equipment={statusTarget} onOpenChange={(open) => !open && setStatusTarget(null)} onSubmit={handleUpdateStatus} />
       <AssignTechnicianDialog equipment={technicianTarget} onOpenChange={(open) => !open && setTechnicianTarget(null)} onSubmit={handleAssignTechnician} />
-    </DashboardLayout>
+    </>
   );
 };
 
