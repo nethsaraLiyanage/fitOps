@@ -8,8 +8,8 @@ import {
 import { AssignTechnicianValues } from "./AssignTechnicianDialog";
 import { Equipment } from "./equipment-data";
 
-export function useEquipmentQuery() {
-  return useQuery({ queryKey: ["equipment"], queryFn: fetchEquipment });
+export function useEquipmentQuery({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: ["equipment"], queryFn: fetchEquipment, enabled });
 }
 
 function useReplaceEquipmentInCache() {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
@@ -12,6 +12,7 @@ import { useAddInventoryItem, useAdjustStock, useInventoryQuery } from "@/compon
 import { InventoryItem, StockDirection } from "@/components/inventory/inventory-data";
 import { toast } from "sonner";
 import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { useSearchParams } from "react-router-dom";
 
 const columns: Column<InventoryItem>[] = [
   { key: "name", label: "Item", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
@@ -36,7 +37,17 @@ const Inventory = () => {
   const addItem = useAddInventoryItem();
   const adjustStock = useAdjustStock();
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The header search links here with ?id= to open an item directly.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedId, setSelectedIdState] = useState<string | null>(searchParams.get("id"));
+  const setSelectedId = (id: string | null) => {
+    setSelectedIdState(id);
+    if (!id && searchParams.has("id")) setSearchParams({}, { replace: true });
+  };
+  useEffect(() => {
+    const requested = searchParams.get("id");
+    if (requested) setSelectedIdState(requested);
+  }, [searchParams]);
   const [addOpen, setAddOpen] = useState(false);
   const [adjustDirection, setAdjustDirection] = useState<StockDirection | null>(null);
 

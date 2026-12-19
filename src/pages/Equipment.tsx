@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
@@ -13,6 +13,7 @@ import { useAddEquipment, useAddMaintenanceLog, useEquipmentQuery, useUpdateEqui
 import { Equipment as EquipmentType, EquipmentStatus } from "@/components/equipment/equipment-data";
 import { toast } from "sonner";
 import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { useSearchParams } from "react-router-dom";
 
 const columns: Column<EquipmentType>[] = [
   { key: "name", label: "Equipment", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
@@ -29,7 +30,17 @@ const Equipment = () => {
   const updateStatus = useUpdateEquipmentStatus();
   const addMaintenanceLog = useAddMaintenanceLog();
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The header search links here with ?id= to open an item directly.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedId, setSelectedIdState] = useState<string | null>(searchParams.get("id"));
+  const setSelectedId = (id: string | null) => {
+    setSelectedIdState(id);
+    if (!id && searchParams.has("id")) setSearchParams({}, { replace: true });
+  };
+  useEffect(() => {
+    const requested = searchParams.get("id");
+    if (requested) setSelectedIdState(requested);
+  }, [searchParams]);
   const [addOpen, setAddOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState<EquipmentType | null>(null);
   const [technicianTarget, setTechnicianTarget] = useState<EquipmentType | null>(null);

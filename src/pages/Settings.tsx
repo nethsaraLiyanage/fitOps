@@ -27,6 +27,7 @@ import {
 import { ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
 import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { useSearchParams } from "react-router-dom";
 
 const inputClass = "bg-secondary border-border";
 
@@ -36,6 +37,9 @@ const Settings = () => {
   const { data: gymProfile } = gymProfileQuery;
   const updateGymProfile = useUpdateGymProfile();
   const isAdmin = useIsAdmin();
+  // ?tab=account lets the header's Profile item land on the account form.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get("tab") ?? "gym";
   const updateAccount = useUpdateAccount();
   const updatePassword = useUpdatePassword();
 
@@ -122,7 +126,7 @@ const Settings = () => {
       <PageHeader title="Settings" description="Manage your gym and account settings" />
       <QueryErrorBanner queries={[gymProfileQuery]} />
 
-      <Tabs defaultValue="gym" className="space-y-6">
+      <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "gym" ? {} : { tab: value }, { replace: true })} className="space-y-6">
         <TabsList className="bg-secondary">
           <TabsTrigger value="gym">Gym Profile</TabsTrigger>
           <TabsTrigger value="account">Account</TabsTrigger>

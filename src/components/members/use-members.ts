@@ -11,8 +11,8 @@ import { EditMemberValues } from "./EditMemberDialog";
 import { Member } from "./member-data";
 import { Payment, PlanFees, feeFor, todayISO } from "./payments";
 
-export function useMembersQuery() {
-  return useQuery({ queryKey: ["members"], queryFn: () => fetchMembers() });
+export function useMembersQuery({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: ["members"], queryFn: () => fetchMembers(), enabled });
 }
 
 /** Server-side member lookup for search-as-you-type UIs. Idle until the caller has a term. */

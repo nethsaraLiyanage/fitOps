@@ -1,14 +1,4 @@
-import {
-  LayoutDashboard,
-  Users,
-  Dumbbell,
-  Package,
-  CalendarCheck,
-  BarChart3,
-  Settings,
-  ChevronLeft,
-  Activity,
-} from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import {
@@ -23,17 +13,7 @@ import {
   SidebarFooter,
   useSidebar,
 } from "@/components/ui/sidebar";
-
-const navItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Members", url: "/members", icon: Users },
-  { title: "Equipment", url: "/equipment", icon: Dumbbell },
-  { title: "Inventory", url: "/inventory", icon: Package },
-  { title: "Attendance", url: "/attendance", icon: CalendarCheck },
-  { title: "Classes", url: "/classes", icon: Activity },
-  { title: "Reports", url: "/reports", icon: BarChart3 },
-  { title: "Settings", url: "/settings", icon: Settings },
-];
+import { navItems } from "./nav-items";
 
 export function AppSidebar() {
   const { state, toggleSidebar } = useSidebar();
