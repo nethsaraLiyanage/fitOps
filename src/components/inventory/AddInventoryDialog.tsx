@@ -7,6 +7,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 export const inventorySchema = z.object({
   name: z.string().trim().min(1, "Item name is required").max(100, "Max 100 characters"),
@@ -27,7 +29,7 @@ export type InventoryFormValues = {
 interface AddInventoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: InventoryFormValues) => void;
+  onSubmit: (values: InventoryFormValues) => Promise<unknown>;
 }
 
 const defaults: InventoryFormValues = {
@@ -44,6 +46,8 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
     defaultValues: defaults,
   });
 
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, open);
+
   useEffect(() => {
     if (open) form.reset(defaults);
   }, [open, form]);
@@ -56,7 +60,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
           <DialogDescription>Track a new item and its restock threshold.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -135,11 +139,12 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                 )}
               />
             </div>
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Add Item</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Add Item</Button>
             </DialogFooter>
           </form>
         </Form>

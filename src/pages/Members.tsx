@@ -15,7 +15,7 @@ import { MemberPayments } from "@/components/members/MemberPayments";
 import { Member } from "@/components/members/member-data";
 import { useAddMember, useMembersQuery, usePlanFeesQuery, useUpdatePayment } from "@/components/members/use-members";
 import { Payment, PlanFees, currentPayment, formatPeriod } from "@/components/members/payments";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { useIsAdmin } from "@/components/auth/auth-context";
 
 const buildColumns = (planFees: PlanFees | undefined): Column<Member>[] => [
@@ -174,16 +174,10 @@ const Members = () => {
     if (requestedMembershipId) setSearchParams({}, { replace: true });
   };
 
-  const handleAdd = (values: MemberFormValues) => {
-    addMember.mutate(values, {
-      onSuccess: (member) => {
-        setAddOpen(false);
-        toast({ title: "Member added", description: `${member.name} · ${member.membershipId}` });
-      },
-      onError: () => {
-        toast({ title: "Could not add member", description: "Please try again.", variant: "destructive" });
-      },
-    });
+  // Resolves once saved; a rejection (say, a NIC already registered) keeps the dialog open with the message.
+  const handleAdd = async (values: MemberFormValues) => {
+    const member = await addMember.mutateAsync(values);
+    toast.success("Member added", { description: `${member.name} · ${member.membershipId}` });
   };
 
   return (

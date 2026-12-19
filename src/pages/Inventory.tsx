@@ -10,7 +10,7 @@ import { AddInventoryDialog, InventoryFormValues } from "@/components/inventory/
 import { StockAdjustmentDialog, StockAdjustmentValues } from "@/components/inventory/StockAdjustmentDialog";
 import { useAddInventoryItem, useAdjustStock, useInventoryQuery } from "@/components/inventory/use-inventory";
 import { InventoryItem, StockDirection } from "@/components/inventory/inventory-data";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const columns: Column<InventoryItem>[] = [
   { key: "name", label: "Item", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
@@ -41,35 +41,23 @@ const Inventory = () => {
   // Looked up rather than stored so stock adjustments show up in the open profile.
   const selected = inventory.find((i) => i.id === selectedId) ?? null;
 
-  const handleAdd = (values: InventoryFormValues) => {
-    addItem.mutate(values, {
-      onSuccess: (created) => {
-        setAddOpen(false);
-        toast({ title: "Item added", description: `${created.name} · ${created.stock} in stock` });
-      },
-      onError: () => toast({ title: "Could not add item", description: "Please try again.", variant: "destructive" }),
-    });
+  // Each handler resolves once the save succeeded; a rejection keeps its dialog open with the message.
+  const handleAdd = async (values: InventoryFormValues) => {
+    const created = await addItem.mutateAsync(values);
+    toast.success("Item added", { description: `${created.name} · ${created.stock} in stock` });
   };
 
-  const handleAdjustStock = (values: StockAdjustmentValues) => {
+  const handleAdjustStock = async (values: StockAdjustmentValues) => {
     if (!selected || !adjustDirection) return;
-    adjustStock.mutate(
-      { id: selected.id, direction: adjustDirection, quantity: values.quantity, note: values.note },
-      {
-        onSuccess: (updated) =>
-          toast({
-            title: adjustDirection === "add" ? "Stock added" : "Stock removed",
-            description: `${updated.name} · now ${updated.stock} in stock`,
-          }),
-        onError: (err) =>
-          toast({
-            title: "Could not adjust stock",
-            description: err instanceof Error ? err.message : "Please try again.",
-            variant: "destructive",
-          }),
-      },
-    );
-    setAdjustDirection(null);
+    const updated = await adjustStock.mutateAsync({
+      id: selected.id,
+      direction: adjustDirection,
+      quantity: values.quantity,
+      note: values.note,
+    });
+    toast.success(adjustDirection === "add" ? "Stock added" : "Stock removed", {
+      description: `${updated.name} · now ${updated.stock} in stock`,
+    });
   };
 
   return (

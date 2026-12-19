@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DISCIPLINE_PRESETS } from "./class-data";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const LEVELS = ["Beginner", "Intermediate", "Advanced", "Sparring"] as const;
@@ -41,7 +43,7 @@ const defaultValues: ClassFormValues = {
 interface AddClassDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: ClassFormValues) => void;
+  onSubmit: (values: ClassFormValues) => Promise<unknown>;
 }
 
 export function AddClassDialog({ open, onOpenChange, onSubmit }: AddClassDialogProps) {
@@ -58,10 +60,7 @@ export function AddClassDialog({ open, onOpenChange, onSubmit }: AddClassDialogP
     }
   }, [open, form]);
 
-  const handleSubmit = (values: ClassFormValues) => {
-    onSubmit(values);
-    onOpenChange(false);
-  };
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, open);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -182,9 +181,10 @@ export function AddClassDialog({ open, onOpenChange, onSubmit }: AddClassDialogP
                 </FormItem>
               )} />
             </div>
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit">Schedule class</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Schedule class</Button>
             </DialogFooter>
           </form>
         </Form>

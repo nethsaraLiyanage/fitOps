@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Equipment, EquipmentStatus } from "./equipment-data";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 const STATUS_OPTIONS: { value: EquipmentStatus; label: string }[] = [
   { value: "working", label: "Working" },
@@ -14,11 +16,12 @@ const STATUS_OPTIONS: { value: EquipmentStatus; label: string }[] = [
 interface UpdateStatusDialogProps {
   equipment: Equipment | null;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (status: EquipmentStatus) => void;
+  onSubmit: (status: EquipmentStatus) => Promise<unknown>;
 }
 
 export function UpdateStatusDialog({ equipment, onOpenChange, onSubmit }: UpdateStatusDialogProps) {
   const [status, setStatus] = useState<EquipmentStatus>("working");
+  const { submit, error, pending } = useDialogSubmit(onSubmit, onOpenChange, !!equipment);
 
   useEffect(() => {
     if (equipment) setStatus(equipment.status);
@@ -40,9 +43,12 @@ export function UpdateStatusDialog({ equipment, onOpenChange, onSubmit }: Update
             </SelectContent>
           </Select>
         </div>
+        <DialogError message={error} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button type="button" onClick={() => onSubmit(status)}>Save</Button>
+          <Button type="button" disabled={pending} onClick={() => submit(status)}>
+            {pending ? "Saving…" : "Save"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

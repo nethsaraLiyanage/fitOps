@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect } from "react";
 import { PAYMENT_METHODS, PaymentMethod, todayISO } from "./payments";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 export const memberSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Max 100 characters"),
@@ -38,7 +40,7 @@ export type MemberFormValues = {
 interface AddMemberDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: MemberFormValues) => void;
+  onSubmit: (values: MemberFormValues) => Promise<unknown>;
 }
 
 /** A function, so the default join date is the day the dialog opens rather than the day the page loaded. */
@@ -59,6 +61,8 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
     defaultValues: emptyValues(),
   });
 
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, open);
+
   useEffect(() => {
     if (open) form.reset(emptyValues());
   }, [open, form]);
@@ -71,7 +75,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
           <DialogDescription>Create a new gym membership record.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <FormField
                 control={form.control}
@@ -205,11 +209,12 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                 )}
               />
             </div>
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Add Member</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Add Member</Button>
             </DialogFooter>
           </form>
         </Form>

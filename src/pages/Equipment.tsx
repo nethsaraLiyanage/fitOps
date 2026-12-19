@@ -11,7 +11,7 @@ import { UpdateStatusDialog } from "@/components/equipment/UpdateStatusDialog";
 import { AssignTechnicianDialog, AssignTechnicianValues } from "@/components/equipment/AssignTechnicianDialog";
 import { useAddEquipment, useAddMaintenanceLog, useEquipmentQuery, useUpdateEquipmentStatus } from "@/components/equipment/use-equipment";
 import { Equipment as EquipmentType, EquipmentStatus } from "@/components/equipment/equipment-data";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const columns: Column<EquipmentType>[] = [
   { key: "name", label: "Equipment", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
@@ -35,35 +35,22 @@ const Equipment = () => {
   // Looked up rather than stored so status/maintenance edits show up in the open profile.
   const selected = equipment.find((e) => e.id === selectedId) ?? null;
 
-  const handleAdd = (values: EquipmentFormValues) => {
-    addEquipment.mutate(values, {
-      onSuccess: (created) => toast({ title: "Equipment added", description: created.name }),
-      onError: () => toast({ title: "Could not add equipment", description: "Please try again.", variant: "destructive" }),
-    });
+  // Each handler resolves once the save succeeded; a rejection keeps its dialog open with the message.
+  const handleAdd = async (values: EquipmentFormValues) => {
+    const created = await addEquipment.mutateAsync(values);
+    toast.success("Equipment added", { description: created.name });
   };
 
-  const handleUpdateStatus = (status: EquipmentStatus) => {
+  const handleUpdateStatus = async (status: EquipmentStatus) => {
     if (!statusTarget) return;
-    updateStatus.mutate(
-      { id: statusTarget.id, status },
-      {
-        onSuccess: () => toast({ title: "Status updated", description: `${statusTarget.name} is now ${status}` }),
-        onError: () => toast({ title: "Could not update status", description: "Please try again.", variant: "destructive" }),
-      },
-    );
-    setStatusTarget(null);
+    await updateStatus.mutateAsync({ id: statusTarget.id, status });
+    toast.success("Status updated", { description: `${statusTarget.name} is now ${status}` });
   };
 
-  const handleAssignTechnician = (values: AssignTechnicianValues) => {
+  const handleAssignTechnician = async (values: AssignTechnicianValues) => {
     if (!technicianTarget) return;
-    addMaintenanceLog.mutate(
-      { id: technicianTarget.id, ...values },
-      {
-        onSuccess: () => toast({ title: "Technician assigned", description: `${values.technician} · ${technicianTarget.name}` }),
-        onError: () => toast({ title: "Could not assign technician", description: "Please try again.", variant: "destructive" }),
-      },
-    );
-    setTechnicianTarget(null);
+    await addMaintenanceLog.mutateAsync({ id: technicianTarget.id, ...values });
+    toast.success("Technician assigned", { description: `${values.technician} · ${technicianTarget.name}` });
   };
 
   return (

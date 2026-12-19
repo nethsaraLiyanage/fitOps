@@ -45,24 +45,22 @@ const Classes = () => {
   const totalCapacity = classes.reduce((s, c) => s + c.capacity, 0);
   const fillRate = totalCapacity ? Math.round((totalBooked / totalCapacity) * 100) : 0;
 
-  const handleAdd = (values: ClassFormValues) => {
-    addClass.mutate(values, {
-      onSuccess: () => {
-        toast.success(`${values.title} (${values.discipline}) scheduled on ${values.day} at ${fmt(values.startTime)}`);
-      },
-      onError: (err) => {
-        if (err instanceof ApiError && err.status === 409) {
-          const conflict = err.details as TrainingClass | undefined;
-          toast.error(
-            conflict
-              ? `Time conflict with "${conflict.title}" in ${conflict.ring} on ${conflict.day}`
-              : "This time slot overlaps an existing class in the same ring.",
-          );
-          return;
-        }
-        toast.error("Could not schedule the class. Please try again.");
-      },
-    });
+  // Resolves once saved. A time clash rejects with a message naming the other class, shown in the dialog.
+  const handleAdd = async (values: ClassFormValues) => {
+    try {
+      await addClass.mutateAsync(values);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        const conflict = err.details as TrainingClass | undefined;
+        throw new Error(
+          conflict
+            ? `Time conflict with "${conflict.title}" in ${conflict.ring} on ${conflict.day} at ${fmt(conflict.startTime)}.`
+            : err.message,
+        );
+      }
+      throw err;
+    }
+    toast.success(`${values.title} (${values.discipline}) scheduled on ${values.day} at ${fmt(values.startTime)}`);
   };
 
   const handleComplete = (values: CompleteSessionValues) => {

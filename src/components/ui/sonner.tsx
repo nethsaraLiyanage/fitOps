@@ -4,7 +4,9 @@ import { Toaster as Sonner, toast } from "sonner";
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
+  // The app is dark-only until a ThemeProvider is mounted; without one "system" followed the OS and could
+  // render light toasts over the dark UI.
+  const { theme = "dark" } = useTheme();
 
   return (
     <Sonner

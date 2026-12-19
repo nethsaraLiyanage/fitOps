@@ -6,6 +6,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { recentMonths, formatPeriod } from "@/components/members/payments";
 import { TestQueryProvider } from "@/test/render-with-providers";
 import { initialMembers, TEST_PLAN_FEES } from "@/components/members/member-data";
+import { ApiError } from "@/lib/api-client";
 
 vi.mock("@/components/members/members-api", () => ({
   fetchMembers: vi.fn(async () => initialMembers),
@@ -172,3 +173,37 @@ describe("Member profile actions", () => {
     expect(dialog.queryByRole("button", { name: "Suspend" })).not.toBeInTheDocument();
   });
 });
+
+describe("Add member", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    signInAs("Administrator");
+  });
+
+  it("keeps the dialog and what was typed when the server refuses the member", async () => {
+    const { createMemberRequest } = await import("@/components/members/members-api");
+    vi.mocked(createMemberRequest).mockRejectedValueOnce(new ApiError(409, "Another record already uses that nic."));
+
+    render(
+      <TestQueryProvider>
+        <MemoryRouter>
+          <AuthProvider>
+            <Members />
+          </AuthProvider>
+        </MemoryRouter>
+      </TestQueryProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Add Member/ }));
+    const dialog = within(await screen.findByRole("dialog"));
+
+    fireEvent.change(dialog.getByLabelText("Full Name"), { target: { value: "Jane Doe" } });
+    fireEvent.change(dialog.getByLabelText("NIC"), { target: { value: "200012345678" } });
+    fireEvent.change(dialog.getByLabelText("Email"), { target: { value: "jane@example.com" } });
+    fireEvent.change(dialog.getByLabelText("Phone"), { target: { value: "+94 77 000 0000" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Add Member" }));
+
+    expect(await dialog.findByRole("alert")).toHaveTextContent("already uses that nic");
+    expect(dialog.getByLabelText("Full Name")).toHaveValue("Jane Doe");
+  });
+});
+
