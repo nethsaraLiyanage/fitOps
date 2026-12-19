@@ -20,6 +20,16 @@ import { UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const Attendance = () => {
   const { data: records = [] } = useTodayAttendanceQuery();
@@ -28,24 +38,35 @@ const Attendance = () => {
   const checkOut = useCheckOut();
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  /** Set when the server refused an expired member, so staff can confirm the check-in or back out. */
+  const [expiredMember, setExpiredMember] = useState<Member | null>(null);
 
   const inGym = records.filter((r) => !r.checkOut).length;
   const heatmapRows = buildHeatmapRows(heatmapCells);
   const busiest = busiestCount(heatmapRows);
 
-  const handleCheckIn = () => {
-    if (!selectedMember) return;
+  const checkInMember = (member: Member, override = false) => {
+    checkIn.mutate(
+      { memberId: member.id, override },
+      {
+        onSuccess: (record) => {
+          toast.success(`${record.memberName} checked in at ${formatTime(record.checkIn)}`);
+          setSelectedMember(null);
+        },
+        onError: (err) => {
+          if (err instanceof ApiError && err.code === "MEMBERSHIP_EXPIRED") {
+            setExpiredMember(member);
+            return;
+          }
+          // Any other 409 means they're already in the gym — the server's message names them.
+          toast.error(err instanceof ApiError && err.status === 409 ? err.message : "Could not check the member in.");
+        },
+      },
+    );
+  };
 
-    checkIn.mutate(selectedMember.id, {
-      onSuccess: (record) => {
-        toast.success(`${record.memberName} checked in at ${formatTime(record.checkIn)}`);
-        setSelectedMember(null);
-      },
-      onError: (err) => {
-        // A 409 means they're already in the gym — the server's message names them.
-        toast.error(err instanceof ApiError && err.status === 409 ? err.message : "Could not check the member in.");
-      },
-    });
+  const handleCheckIn = () => {
+    if (selectedMember) checkInMember(selectedMember);
   };
 
   const handleCheckOut = (record: AttendanceRecord) => {
@@ -171,6 +192,20 @@ const Attendance = () => {
           </div>
         </TabsContent>
       </Tabs>
+      <AlertDialog open={!!expiredMember} onOpenChange={(open) => !open && setExpiredMember(null)}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{expiredMember?.name}'s membership has expired</AlertDialogTitle>
+            <AlertDialogDescription>
+              Check them in anyway, for example if they're paying at the desk now? The visit is recorded as usual.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Don't check in</AlertDialogCancel>
+            <AlertDialogAction onClick={() => expiredMember && checkInMember(expiredMember, true)}>Check in anyway</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 };

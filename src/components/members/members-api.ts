@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { MemberFormValues } from "./AddMemberDialog";
+import { EditMemberValues } from "./EditMemberDialog";
 import { Member } from "./member-data";
 import { Payment, PlanFees } from "./payments";
 
@@ -14,6 +15,14 @@ export function fetchPlanFees() {
 
 export function createMemberRequest(values: MemberFormValues) {
   return apiFetch<Member>("/members", { method: "POST", body: values });
+}
+
+export function updateMemberRequest(memberId: string, values: Partial<EditMemberValues>) {
+  return apiFetch<Member>(`/members/${memberId}`, { method: "PATCH", body: values });
+}
+
+export function setMemberStatusRequest(memberId: string, status: Member["status"]) {
+  return apiFetch<Member>(`/members/${memberId}/status`, { method: "PATCH", body: { status } });
 }
 
 export function updatePaymentRequest(memberId: string, period: string, patch: Partial<Payment>) {

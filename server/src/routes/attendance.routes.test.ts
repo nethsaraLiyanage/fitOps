@@ -97,6 +97,17 @@ describe("attendance routes", () => {
     expect(closed?.checkOut?.getTime()).toBe(yesterday.getTime());
   });
 
+  it("asks before checking in an expired member, and allows it once confirmed", async () => {
+    await Member.updateOne({ _id: memberId }, { status: "expired" });
+
+    const refused = await request(app).post("/api/attendance/check-in").set(auth()).send({ memberId });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe("MEMBERSHIP_EXPIRED");
+
+    const confirmed = await request(app).post("/api/attendance/check-in").set(auth()).send({ memberId, override: true });
+    expect(confirmed.status).toBe(201);
+  });
+
   it("refuses a second check-in while a visit is open, even when both requests race", async () => {
     const [a, b] = await Promise.all([
       request(app).post("/api/attendance/check-in").set(auth()).send({ memberId }),

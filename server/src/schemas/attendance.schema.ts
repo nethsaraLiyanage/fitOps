@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const checkInSchema = z.object({
   memberId: z.string().regex(/^[0-9a-f]{24}$/i, "A valid member id is required"),
+  /** Staff confirmed checking in a member whose membership has expired. */
+  override: z.boolean().optional(),
 });
 
 export type CheckInInput = z.infer<typeof checkInSchema>;

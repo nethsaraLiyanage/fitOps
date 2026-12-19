@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect } from "react";
-import { PAYMENT_METHODS, PaymentMethod } from "./payments";
+import { PAYMENT_METHODS, PaymentMethod, todayISO } from "./payments";
 
 export const memberSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Max 100 characters"),
@@ -21,7 +21,7 @@ export const memberSchema = z.object({
   plan: z.enum(["Basic", "Premium"]),
   paymentMethod: z.enum(["Monthly", "Annual"]),
   status: z.enum(["active", "expired"]),
-  joined: z.string().min(1, "Join date is required"),
+  joined: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Join date is required"),
 });
 
 export type MemberFormValues = {
@@ -41,7 +41,8 @@ interface AddMemberDialogProps {
   onSubmit: (values: MemberFormValues) => void;
 }
 
-const emptyValues: MemberFormValues = {
+/** A function, so the default join date is the day the dialog opens rather than the day the page loaded. */
+const emptyValues = (): MemberFormValues => ({
   name: "",
   nic: "",
   email: "",
@@ -49,17 +50,17 @@ const emptyValues: MemberFormValues = {
   plan: "Basic",
   paymentMethod: "Monthly",
   status: "active",
-  joined: new Date().toISOString().slice(0, 10),
-};
+  joined: todayISO(),
+});
 
 export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialogProps) {
   const form = useForm<MemberFormValues>({
     resolver: zodResolver(memberSchema),
-    defaultValues: emptyValues,
+    defaultValues: emptyValues(),
   });
 
   useEffect(() => {
-    if (open) form.reset(emptyValues);
+    if (open) form.reset(emptyValues());
   }, [open, form]);
 
   return (

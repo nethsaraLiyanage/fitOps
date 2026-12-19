@@ -11,6 +11,14 @@ vi.mock("@/components/members/members-api", () => ({
   fetchMembers: vi.fn(async () => initialMembers),
   fetchPlanFees: vi.fn(async () => TEST_PLAN_FEES),
   createMemberRequest: vi.fn(async () => initialMembers[0]),
+  updateMemberRequest: vi.fn(async (memberId: string, values: Record<string, unknown>) => ({
+    ...initialMembers.find((m) => m.id === memberId),
+    ...values,
+  })),
+  setMemberStatusRequest: vi.fn(async (memberId: string, status: string) => ({
+    ...initialMembers.find((m) => m.id === memberId),
+    status,
+  })),
   updatePaymentRequest: vi.fn(async (memberId: string, period: string, patch: Record<string, unknown>) => {
     const member = initialMembers.find((m) => m.id === memberId);
     if (!member) throw new Error("member not found");
@@ -108,5 +116,59 @@ describe("Members list", () => {
     );
 
     expect(await screen.findByText("Sarah Connor")).toBeInTheDocument();
+  });
+});
+
+describe("Member profile actions", () => {
+  const openOverview = async (name: string) => {
+    render(
+      <TestQueryProvider>
+        <MemoryRouter>
+          <AuthProvider>
+            <Members />
+          </AuthProvider>
+        </MemoryRouter>
+      </TestQueryProvider>,
+    );
+    fireEvent.click(await screen.findByText(name));
+    return within(screen.getByRole("dialog"));
+  };
+
+  beforeEach(() => window.localStorage.clear());
+
+  it("suspends a member only after confirmation", async () => {
+    signInAs("Administrator");
+    const { setMemberStatusRequest } = await import("@/components/members/members-api");
+    const dialog = await openOverview("Sarah Connor");
+
+    fireEvent.click(dialog.getByRole("button", { name: "Suspend" }));
+    expect(setMemberStatusRequest).not.toHaveBeenCalled();
+
+    // The profile's own button is hidden behind the confirmation, so this finds the dialog's.
+    fireEvent.click(await screen.findByRole("button", { name: "Suspend" }));
+    await waitFor(() => expect(setMemberStatusRequest).toHaveBeenCalledWith("1", "expired"));
+  });
+
+  it("saves edited details", async () => {
+    signInAs("Administrator");
+    const { updateMemberRequest } = await import("@/components/members/members-api");
+    const dialog = await openOverview("Sarah Connor");
+
+    fireEvent.click(dialog.getByRole("button", { name: "Edit Member" }));
+    const phone = await screen.findByLabelText("Phone");
+    fireEvent.change(phone, { target: { value: "+94 77 123 4567" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() =>
+      expect(updateMemberRequest).toHaveBeenCalledWith("1", expect.objectContaining({ phone: "+94 77 123 4567" })),
+    );
+  });
+
+  it("doesn't offer Staff the edit or suspend actions", async () => {
+    signInAs("Staff");
+    const dialog = await openOverview("Sarah Connor");
+
+    expect(dialog.queryByRole("button", { name: "Edit Member" })).not.toBeInTheDocument();
+    expect(dialog.queryByRole("button", { name: "Suspend" })).not.toBeInTheDocument();
   });
 });

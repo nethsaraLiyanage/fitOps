@@ -61,6 +61,10 @@ export async function listToday() {
 export async function checkIn(input: CheckInInput, actorId?: string) {
   const member = await Member.findById(input.memberId);
   if (!member) throw ApiError.notFound("Member not found");
+  if (member.status === "expired" && !input.override) {
+    // The front desk decides: the UI asks for confirmation and resends with override.
+    throw new ApiError(409, "MEMBERSHIP_EXPIRED", `${member.name}'s membership has expired.`);
+  }
 
   const now = new Date();
   // A forgotten check-out from hours ago shouldn't lock the member out.

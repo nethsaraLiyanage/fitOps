@@ -2,6 +2,8 @@ import { InferSchemaType, Schema, model } from "mongoose";
 
 export const ACTIVITY_TYPES = [
   "member.joined",
+  "member.updated",
+  "member.status_changed",
   "payment.updated",
   "equipment.status_changed",
   "equipment.maintenance_logged",

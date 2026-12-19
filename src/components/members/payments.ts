@@ -29,7 +29,9 @@ export const MONTHLY_HISTORY_LENGTH = 3;
 export const feeFor = (plan: string, method: PaymentMethod, planFees: PlanFees) =>
   planFees[plan]?.[method] ?? planFees.Basic?.[method] ?? 0;
 
-export const todayISO = () => new Date().toISOString().slice(0, 10);
+/** Today's local date as YYYY-MM-DD. toISOString() gave the UTC date, a day behind in Colombo until 05:30. */
+export const todayISO = (from = new Date()) =>
+  `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}-${String(from.getDate()).padStart(2, "0")}`;
 
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 

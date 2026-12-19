@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AddMemberDialog, MemberFormValues } from "@/components/members/AddMemberDialog";
+import { MemberActions } from "@/components/members/MemberActions";
 import { MemberPayments } from "@/components/members/MemberPayments";
 import { Member } from "@/components/members/member-data";
 import { useAddMember, useMembersQuery, usePlanFeesQuery, useUpdatePayment } from "@/components/members/use-members";
@@ -117,10 +118,7 @@ const MemberProfile = ({
             <p className="text-sm font-medium text-foreground">{member.phone}</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm">Edit Member</Button>
-          <Button variant="destructive" size="sm">Suspend</Button>
-        </div>
+        {!readOnly && <MemberActions member={member} />}
       </TabsContent>
       <TabsContent value="payments" className="mt-4">
         <MemberPayments member={member} planFees={planFees} onUpdate={onUpdatePayment} readOnly={readOnly} />

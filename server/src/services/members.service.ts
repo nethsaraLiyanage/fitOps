@@ -2,7 +2,13 @@ import { isValidObjectId } from "mongoose";
 import { nextSequence } from "../models/Counter.js";
 import { Member } from "../models/index.js";
 import { ApiError } from "../utils/ApiError.js";
-import { CreateMemberInput, UpdateBiometricIdInput, UpdatePaymentInput } from "../schemas/member.schema.js";
+import {
+  CreateMemberInput,
+  UpdateBiometricIdInput,
+  UpdateMemberInput,
+  UpdateMemberStatusInput,
+  UpdatePaymentInput,
+} from "../schemas/member.schema.js";
 import { PLAN_FEES, currentPeriod, feeFor, todayISO } from "./planFees.service.js";
 import { logActivity } from "./activity.service.js";
 
@@ -64,14 +70,51 @@ export async function createMember(input: CreateMemberInput, actorId?: string) {
   return toClientMember(member);
 }
 
+const findMember = async (memberId: string) => {
+  const member = isValidObjectId(memberId) ? await Member.findById(memberId) : null;
+  if (!member) throw ApiError.notFound("Member not found");
+  return member;
+};
+
+export async function updateMember(memberId: string, input: UpdateMemberInput, actorId?: string) {
+  const member = await findMember(memberId);
+  member.set(input);
+  await member.save(); // a NIC or email clash surfaces as a 409 from the unique index
+  await logActivity("member.updated", `${member.name}'s details updated`, actorId);
+  return toClientMember(member);
+}
+
+/** Suspends (expired) or reactivates (active) a membership by hand. */
+export async function setMemberStatus(memberId: string, input: UpdateMemberStatusInput, actorId?: string) {
+  const member = await findMember(memberId);
+  if (member.status !== input.status) {
+    member.status = input.status;
+    await member.save();
+    await logActivity(
+      "member.status_changed",
+      `${member.name}'s membership ${input.status === "active" ? "reactivated" : "suspended"}`,
+      actorId,
+    );
+  }
+  return toClientMember(member);
+}
+
+/** "2026-07" for a monthly member, "2026" for an annual one — anything else would create a junk payment row. */
+const isPeriodFor = (method: string, period: string) =>
+  method === "Monthly" ? /^\d{4}-(0[1-9]|1[0-2])$/.test(period) : /^\d{4}$/.test(period);
+
 /**
  * Manual payment edit. A period with no record yet (an untouched month in the
  * three-month history) gets one created on the fly. Changing the status drops
  * the verification, so an edited payment has to be verified again.
  */
 export async function updatePayment(memberId: string, period: string, patch: UpdatePaymentInput, actorId?: string) {
-  const member = await Member.findById(memberId);
-  if (!member) throw ApiError.notFound("Member not found");
+  const member = await findMember(memberId);
+  if (!isPeriodFor(member.paymentMethod, period)) {
+    throw ApiError.badRequest(
+      member.paymentMethod === "Monthly" ? "Period must be a month, like 2026-07." : "Period must be a year, like 2026.",
+    );
+  }
 
   const existing = member.payments.find((p) => p.period === period);
   const base = existing
@@ -95,20 +138,34 @@ export async function updatePayment(memberId: string, period: string, patch: Upd
     member.payments.push(updated);
   }
 
+  // The current period decides whether the membership is in good standing: an overdue bill lapses it and
+  // settling the bill restores it. Older periods don't, so correcting history can't flip today's status.
+  const statusBefore = member.status;
+  if (period === currentPeriod(member.paymentMethod) && patch.status) {
+    if (updated.status === "overdue") member.status = "expired";
+    if (updated.status === "paid") member.status = "active";
+  }
+
   await member.save();
 
   const detail = updated.verified !== base.verified && updated.status === base.status
     ? `${updated.verified ? "verified" : "unverified"}`
     : `marked ${updated.status}`;
   await logActivity("payment.updated", `${member.name}'s ${period} payment ${detail}`, actorId);
+  if (member.status !== statusBefore) {
+    await logActivity(
+      "member.status_changed",
+      `${member.name}'s membership ${member.status === "active" ? "reactivated" : "lapsed"} (${period} ${updated.status})`,
+      actorId,
+    );
+  }
 
   return toClientMember(member);
 }
 
 /** Links (or with null, unlinks) the member to the user number their finger is enrolled under on the device. */
 export async function setBiometricId(memberId: string, input: UpdateBiometricIdInput) {
-  const member = isValidObjectId(memberId) ? await Member.findById(memberId) : null;
-  if (!member) throw ApiError.notFound("Member not found");
+  const member = await findMember(memberId);
 
   if (input.biometricId !== null) {
     const holder = await Member.findOne({ biometricId: input.biometricId, _id: { $ne: member._id } });

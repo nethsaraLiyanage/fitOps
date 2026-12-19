@@ -14,7 +14,7 @@ export function useCheckIn() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: checkInRequest,
+    mutationFn: ({ memberId, override = false }: { memberId: string; override?: boolean }) => checkInRequest(memberId, override),
     onSuccess: (record) => {
       // The list is newest-first, so a fresh check-in belongs at the top.
       queryClient.setQueryData<AttendanceRecord[]>(["attendance", "today"], (prev) => (prev ? [record, ...prev] : [record]));

@@ -1,6 +1,16 @@
 import { z } from "zod";
 import { biometricIdSchema } from "./device.schema.js";
 
+/** A real calendar date as YYYY-MM-DD; "2026-02-31" is rejected rather than rolled into March. */
+export const isoDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+  .refine((value) => {
+    const [y, m, d] = value.split("-").map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+    return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+  }, "Not a real date");
+
 export const createMemberSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Max 100 characters"),
   nic: z
@@ -13,16 +23,30 @@ export const createMemberSchema = z.object({
   plan: z.enum(["Basic", "Premium"]),
   paymentMethod: z.enum(["Monthly", "Annual"]),
   status: z.enum(["active", "expired"]),
-  joined: z.string().min(1, "Join date is required"),
+  joined: isoDateSchema,
 });
 
 export type CreateMemberInput = z.infer<typeof createMemberSchema>;
+
+/** Contact details and plan. Status has its own route; the payment method is fixed once billing has started. */
+export const updateMemberSchema = createMemberSchema
+  .pick({ name: true, nic: true, email: true, phone: true, plan: true })
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, { message: "At least one field is required" });
+
+export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
+
+export const updateMemberStatusSchema = z.object({
+  status: z.enum(["active", "expired"]),
+});
+
+export type UpdateMemberStatusInput = z.infer<typeof updateMemberStatusSchema>;
 
 export const updatePaymentSchema = z
   .object({
     status: z.enum(["paid", "pending", "overdue"]).optional(),
     verified: z.boolean().optional(),
-    paidOn: z.string().nullable().optional(),
+    paidOn: isoDateSchema.nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: "At least one field is required" });
 

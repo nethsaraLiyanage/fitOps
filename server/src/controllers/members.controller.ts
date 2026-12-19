@@ -2,7 +2,13 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { actorId } from "../utils/actor.js";
 import * as membersService from "../services/members.service.js";
-import { CreateMemberInput, UpdateBiometricIdInput, UpdatePaymentInput } from "../schemas/member.schema.js";
+import {
+  CreateMemberInput,
+  UpdateBiometricIdInput,
+  UpdateMemberInput,
+  UpdateMemberStatusInput,
+  UpdatePaymentInput,
+} from "../schemas/member.schema.js";
 
 export const listMembersHandler = asyncHandler(async (req: Request, res: Response) => {
   const search = typeof req.query.search === "string" ? req.query.search : undefined;
@@ -13,6 +19,14 @@ export const listMembersHandler = asyncHandler(async (req: Request, res: Respons
 export const createMemberHandler = asyncHandler(async (req: Request, res: Response) => {
   const member = await membersService.createMember(req.body as CreateMemberInput, actorId(req));
   res.status(201).json(member);
+});
+
+export const updateMemberHandler = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await membersService.updateMember(req.params.id, req.body as UpdateMemberInput, actorId(req)));
+});
+
+export const updateMemberStatusHandler = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await membersService.setMemberStatus(req.params.id, req.body as UpdateMemberStatusInput, actorId(req)));
 });
 
 export const updatePaymentHandler = asyncHandler(async (req: Request, res: Response) => {
