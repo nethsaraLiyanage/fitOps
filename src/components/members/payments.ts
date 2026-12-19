@@ -25,8 +25,9 @@ export const PAYMENT_STATUSES: PaymentStatus[] = ["paid", "pending", "overdue"];
 /** Monthly plans show this many past periods, newest first. */
 export const MONTHLY_HISTORY_LENGTH = 3;
 
+/** 0 when the fee table hasn't loaded or doesn't know the plan, rather than throwing mid-render. */
 export const feeFor = (plan: string, method: PaymentMethod, planFees: PlanFees) =>
-  (planFees[plan] ?? planFees.Basic)[method];
+  planFees[plan]?.[method] ?? planFees.Basic?.[method] ?? 0;
 
 export const todayISO = () => new Date().toISOString().slice(0, 10);
 

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
   LineChart, Line, ComposedChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
+import { useIsAdmin } from "@/components/auth/auth-context";
 
 const EXPORTS: { kind: ExportKind; label: string }[] = [
   { kind: "members", label: "Export Members" },
@@ -40,6 +41,7 @@ const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
 const Reports = () => {
   const { data: summary, isLoading } = useReportsSummaryQuery();
   const exportReport = useExportReport();
+  const isAdmin = useIsAdmin();
 
   const memberTrend = summary?.memberTrend ?? [];
   const attendanceTrend = summary?.attendanceTrend ?? [];
@@ -56,20 +58,22 @@ const Reports = () => {
     <DashboardLayout>
       <PageHeader title="Reports & Analytics" description="Insights into gym performance" />
 
-      <div className="flex gap-2 mb-6 flex-wrap">
-        {EXPORTS.map(({ kind, label }) => (
-          <Button
-            key={kind}
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            disabled={exportReport.isPending}
-            onClick={() => handleExport(kind, label)}
-          >
-            <Download className="h-4 w-4" /> {label}
-          </Button>
-        ))}
-      </div>
+      {isAdmin && (
+        <div className="flex gap-2 mb-6 flex-wrap">
+          {EXPORTS.map(({ kind, label }) => (
+            <Button
+              key={kind}
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              disabled={exportReport.isPending}
+              onClick={() => handleExport(kind, label)}
+            >
+              <Download className="h-4 w-4" /> {label}
+            </Button>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="glass-card p-5">

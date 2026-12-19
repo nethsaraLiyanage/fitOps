@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CreditCard, Users2, Globe, Lock } from "lucide-react";
-import { useAuth } from "@/components/auth/auth-context";
+import { useAuth, useIsAdmin } from "@/components/auth/auth-context";
 import {
   AccountValues,
   GymProfileValues,
@@ -33,6 +33,7 @@ const Settings = () => {
   const { user } = useAuth();
   const { data: gymProfile } = useGymProfileQuery();
   const updateGymProfile = useUpdateGymProfile();
+  const isAdmin = useIsAdmin();
   const updateAccount = useUpdateAccount();
   const updatePassword = useUpdatePassword();
 
@@ -130,7 +131,8 @@ const Settings = () => {
             <h3 className="text-lg font-semibold text-foreground">Gym Profile</h3>
             <Form {...gymForm}>
               <form onSubmit={gymForm.handleSubmit(handleGymSubmit)} className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {!isAdmin && <p className="text-sm text-muted-foreground">Only an administrator can change the gym profile.</p>}
+                <fieldset disabled={!isAdmin} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField
                     control={gymForm.control}
                     name="name"
@@ -186,10 +188,12 @@ const Settings = () => {
                       </FormItem>
                     )}
                   />
-                </div>
-                <Button type="submit" disabled={updateGymProfile.isPending}>
-                  {updateGymProfile.isPending ? "Saving…" : "Save Changes"}
-                </Button>
+                </fieldset>
+                {isAdmin && (
+                  <Button type="submit" disabled={updateGymProfile.isPending}>
+                    {updateGymProfile.isPending ? "Saving…" : "Save Changes"}
+                  </Button>
+                )}
               </form>
             </Form>
           </div>

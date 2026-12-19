@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { setToken } from "@/lib/api-client";
 import {
   fetchGymProfile,
   updateAccountRequest,
@@ -30,5 +31,5 @@ export function useUpdateAccount() {
 }
 
 export function useUpdatePassword() {
-  return useMutation({ mutationFn: updatePasswordRequest });
+  return useMutation({ mutationFn: updatePasswordRequest, onSuccess: ({ token }) => setToken(token) });
 }

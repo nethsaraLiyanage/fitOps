@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Members from "./Members";
@@ -21,6 +21,10 @@ vi.mock("@/components/members/members-api", () => ({
   }),
 }));
 
+/** AuthProvider restores the signed-in user from this key on mount. */
+const signInAs = (role: "Administrator" | "Staff") =>
+  window.localStorage.setItem("fitops.session", JSON.stringify({ id: "u1", name: role, email: "u@fitops.lk", role }));
+
 const openProfile = async (name: string) => {
   render(
     <TestQueryProvider>
@@ -41,6 +45,11 @@ const openProfile = async (name: string) => {
 };
 
 describe("Members payments", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    signInAs("Administrator");
+  });
+
   it("lists the past three months for a monthly member", async () => {
     const dialog = await openProfile("Sarah Connor");
 
@@ -66,5 +75,38 @@ describe("Members payments", () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(dialog.getAllByRole("switch")[0]).toHaveAttribute("data-state", "checked"));
     expect(dialog.getAllByText("Verified").length).toBeGreaterThan(0);
+  });
+
+  it("shows Staff the payments without letting them change any", async () => {
+    window.localStorage.clear();
+    signInAs("Staff");
+    const dialog = await openProfile("Sarah Connor");
+
+    for (const toggle of dialog.getAllByRole("switch")) expect(toggle).toBeDisabled();
+    expect(dialog.getByText(/Only an administrator can change payments/)).toBeInTheDocument();
+  });
+});
+
+describe("Members list", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    signInAs("Administrator");
+  });
+
+  it("renders members before the plan fees arrive instead of crashing", async () => {
+    const { fetchPlanFees } = await import("@/components/members/members-api");
+    vi.mocked(fetchPlanFees).mockImplementationOnce(() => new Promise(() => {}));
+
+    render(
+      <TestQueryProvider>
+        <MemoryRouter>
+          <AuthProvider>
+            <Members />
+          </AuthProvider>
+        </MemoryRouter>
+      </TestQueryProvider>,
+    );
+
+    expect(await screen.findByText("Sarah Connor")).toBeInTheDocument();
   });
 });

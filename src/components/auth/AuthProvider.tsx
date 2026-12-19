@@ -1,6 +1,6 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, clearToken, getToken, setToken } from "@/lib/api-client";
+import { ApiError, clearToken, getToken, onUnauthorized, setToken } from "@/lib/api-client";
 import { AuthContext, AuthUser } from "./auth-context";
 import { fetchMe, loginRequest } from "./auth-api";
 
@@ -52,15 +52,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [meQuery.status, meQuery.data]);
 
-  useEffect(() => {
-    if (meQuery.status === "error" && meQuery.error instanceof ApiError && meQuery.error.status === 401) {
-      setUser(null);
-      setHasSession(false);
-      clearToken();
-      clearSession();
-    }
-  }, [meQuery.status, meQuery.error]);
-
   const login = useCallback(
     async (email: string, password: string) => {
       try {
@@ -84,8 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setHasSession(false);
     clearToken();
     clearSession();
-    queryClient.removeQueries({ queryKey: ["auth", "me"] });
+    // Drop every cached response so the next person at a shared desk doesn't see this session's data.
+    queryClient.clear();
   }, [queryClient]);
+
+  // Any authenticated request that comes back 401 means the session is over: sign out rather than show empty pages.
+  useEffect(() => onUnauthorized(logout), [logout]);
 
   const value = useMemo(() => ({ user, login, logout }), [user, login, logout]);
 

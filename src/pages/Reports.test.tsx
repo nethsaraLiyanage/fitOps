@@ -30,6 +30,10 @@ vi.mock("@/components/reports/reports-api", () => ({
   downloadReport,
 }));
 
+/** AuthProvider restores the signed-in user from this key on mount. */
+const signInAs = (role: "Administrator" | "Staff") =>
+  window.localStorage.setItem("fitops.session", JSON.stringify({ id: "u1", name: role, email: "u@fitops.lk", role }));
+
 const renderPage = () =>
   render(
     <TestQueryProvider>
@@ -42,7 +46,11 @@ const renderPage = () =>
   );
 
 describe("Reports", () => {
-  beforeEach(() => downloadReport.mockClear());
+  beforeEach(() => {
+    downloadReport.mockClear();
+    window.localStorage.clear();
+    signInAs("Administrator");
+  });
 
   it("titles the pie chart by composition, not by usage the app does not track", async () => {
     renderPage();
@@ -71,6 +79,15 @@ describe("Reports", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Export Equipment/ }));
     await waitFor(() => expect(downloadReport).toHaveBeenCalledWith("equipment"));
+  });
+
+  it("hides the CSV exports from Staff", async () => {
+    window.localStorage.clear();
+    signInAs("Staff");
+    renderPage();
+    await screen.findByText("Equipment by Category");
+
+    expect(screen.queryByRole("button", { name: /Export/ })).not.toBeInTheDocument();
   });
 
   it("says so when there is no equipment to break down", async () => {

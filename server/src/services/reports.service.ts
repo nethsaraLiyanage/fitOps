@@ -132,6 +132,12 @@ export async function summary() {
   };
 }
 
+/**
+ * Spreadsheet apps run a cell that starts with = + - @ (or a tab/CR) as a formula. Prefixing a quote keeps
+ * user-entered text such as a member's name inert when staff open the export in Excel.
+ */
+export const neutralizeFormula = (value: string) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+
 const clock = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 
 export async function membersCsv(): Promise<string> {
@@ -152,6 +158,7 @@ export async function membersCsv(): Promise<string> {
     })),
     {
       header: true,
+      cast: { string: neutralizeFormula },
       columns: [
         { key: "membershipId", header: "Membership ID" },
         { key: "name", header: "Name" },
@@ -187,6 +194,7 @@ export async function attendanceCsv(days = 90): Promise<string> {
     }),
     {
       header: true,
+      cast: { string: neutralizeFormula },
       columns: [
         { key: "date", header: "Date" },
         { key: "member", header: "Member" },
@@ -214,6 +222,7 @@ export async function equipmentCsv(): Promise<string> {
     })),
     {
       header: true,
+      cast: { string: neutralizeFormula },
       columns: [
         { key: "name", header: "Equipment" },
         { key: "category", header: "Category" },

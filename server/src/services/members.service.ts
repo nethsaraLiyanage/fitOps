@@ -27,14 +27,18 @@ const toClientMember = (doc: any) => ({
   })),
 });
 
+/** Search text is matched literally, so "(" or "a+" can't break or slow the regex. */
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export async function listMembers(search?: string) {
-  const query = search
+  const pattern = search ? escapeRegex(search) : "";
+  const query = pattern
     ? {
         $or: [
-          { name: { $regex: search, $options: "i" } },
-          { email: { $regex: search, $options: "i" } },
-          { nic: { $regex: search, $options: "i" } },
-          { membershipId: { $regex: search, $options: "i" } },
+          { name: { $regex: pattern, $options: "i" } },
+          { email: { $regex: pattern, $options: "i" } },
+          { nic: { $regex: pattern, $options: "i" } },
+          { membershipId: { $regex: pattern, $options: "i" } },
         ],
       }
     : {};

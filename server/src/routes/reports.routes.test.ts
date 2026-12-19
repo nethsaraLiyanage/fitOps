@@ -157,6 +157,16 @@ describe("reports routes", () => {
     expect(row.trim().endsWith("6500")).toBe(true); // only the unpaid period counts
   });
 
+  it("neutralizes spreadsheet formulas in exported text", async () => {
+    await makeMember("GYM-0001", "2026-02-10", { name: "=HYPERLINK(\"http://evil.example\",\"x\")" });
+
+    const res = await request(app).get("/api/reports/export/members.csv").set(auth());
+
+    const row = res.text.trim().split("\n")[1];
+    expect(row).toContain(`"'=HYPERLINK(`);
+    expect(row).not.toMatch(/(^|,)"?=/);
+  });
+
   it("exports attendance rows with a computed duration and a blank check-out for open sessions", async () => {
     const member = await makeMember("GYM-0001", "2026-01-01", { name: "Emily Chen" });
     const checkIn = daysAgo(1);

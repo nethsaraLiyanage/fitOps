@@ -121,7 +121,12 @@ describe("settings routes", () => {
       .set(auth())
       .send({ currentPassword: PASSWORD, newPassword: "brand-new-secret" });
 
-    expect(ok.status).toBe(204);
+    expect(ok.status).toBe(200);
+    expect(ok.body.token).toEqual(expect.any(String));
+
+    // Every session issued before the change is signed out; the token handed back keeps this one alive.
+    expect((await request(app).get("/api/auth/me").set(auth())).status).toBe(401);
+    expect((await request(app).get("/api/auth/me").set({ Authorization: `Bearer ${ok.body.token}` })).status).toBe(200);
 
     // The stored hash really changed: the new password now logs in, the old one does not.
     const relogin = await request(app).post("/api/auth/login").send({ email: "admin@fitops.lk", password: "brand-new-secret" });

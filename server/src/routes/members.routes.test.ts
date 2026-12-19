@@ -83,6 +83,23 @@ describe("members routes", () => {
     expect(res.body[0].name).toBe("Sarah Connor");
   });
 
+  it("GET / treats regex characters in the search literally instead of failing", async () => {
+    await request(app).post("/api/members").set(auth()).send({
+      name: "Anne (Annie) Lee", nic: "199001001234", email: "anne@example.com", phone: "+1 555-0103",
+      plan: "Basic", paymentMethod: "Monthly", status: "active", joined: "2024-03-01",
+    });
+
+    const literal = await request(app).get("/api/members").query({ search: "(Annie)" }).set(auth());
+    expect(literal.status).toBe(200);
+    expect(literal.body.map((m: { name: string }) => m.name)).toEqual(["Anne (Annie) Lee"]);
+
+    const invalidAsRegex = await request(app).get("/api/members").query({ search: "(" }).set(auth());
+    expect(invalidAsRegex.status).toBe(200);
+
+    const wildcard = await request(app).get("/api/members").query({ search: ".*" }).set(auth());
+    expect(wildcard.body).toHaveLength(0);
+  });
+
   it("updates a payment's status and clears verification", async () => {
     const created = await request(app).post("/api/members").set(auth()).send({
       name: "Jane Doe", nic: "200012345678", email: "jane@example.com", phone: "+1 555-0100",

@@ -39,6 +39,23 @@ export function clearToken() {
   }
 }
 
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+/**
+ * Called when an authenticated request comes back 401 (expired token, deleted account, password changed
+ * elsewhere), so the app can sign out instead of rendering empty data. Returns an unsubscribe function.
+ */
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => unauthorizedListeners.delete(listener);
+}
+
+/** Only a request that carried a token can mean "your session ended"; a failed login is a plain 401. */
+const notifyIfSessionEnded = (status: number, sentToken: boolean) => {
+  if (status === 401 && sentToken) unauthorizedListeners.forEach((listener) => listener());
+};
+
 type ApiFetchOptions = Omit<RequestInit, "body"> & { body?: unknown };
 
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
@@ -59,6 +76,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   const payload = isJson ? await response.json().catch(() => null) : null;
 
   if (!response.ok) {
+    notifyIfSessionEnded(response.status, !!token);
     const message = payload?.error?.message ?? response.statusText;
     throw new ApiError(response.status, message, payload?.error?.code, payload?.error?.details);
   }
@@ -74,6 +92,7 @@ export async function downloadFile(path: string, filename: string): Promise<void
   });
 
   if (!response.ok) {
+    notifyIfSessionEnded(response.status, !!token);
     throw new ApiError(response.status, response.statusText);
   }
 
@@ -82,6 +101,9 @@ export async function downloadFile(path: string, filename: string): Promise<void
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  // Revoking in the same tick can cancel the download in Firefox and Safari.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

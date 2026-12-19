@@ -15,8 +15,9 @@ import { Member } from "@/components/members/member-data";
 import { useAddMember, useMembersQuery, usePlanFeesQuery, useUpdatePayment } from "@/components/members/use-members";
 import { Payment, PlanFees, currentPayment, formatPeriod } from "@/components/members/payments";
 import { toast } from "@/hooks/use-toast";
+import { useIsAdmin } from "@/components/auth/auth-context";
 
-const buildColumns = (planFees: PlanFees): Column<Member>[] => [
+const buildColumns = (planFees: PlanFees | undefined): Column<Member>[] => [
   {
     key: "membershipId",
     label: "Member ID",
@@ -38,6 +39,8 @@ const buildColumns = (planFees: PlanFees): Column<Member>[] => [
     key: "paymentMethod",
     label: "Payment",
     render: (row) => {
+      // The fee table loads alongside the member list; until it arrives there's no period row to describe.
+      if (!planFees) return <p className="text-foreground">{row.paymentMethod}</p>;
       const payment = currentPayment(row, planFees);
       return (
         <div>
@@ -61,10 +64,12 @@ const MemberProfile = ({
   member,
   planFees,
   onUpdatePayment,
+  readOnly,
 }: {
   member: Member;
   planFees: PlanFees;
   onUpdatePayment: (period: string, patch: Partial<Payment>) => void;
+  readOnly: boolean;
 }) => (
   <div className="space-y-6">
     <div className="flex items-center gap-4">
@@ -118,7 +123,7 @@ const MemberProfile = ({
         </div>
       </TabsContent>
       <TabsContent value="payments" className="mt-4">
-        <MemberPayments member={member} planFees={planFees} onUpdate={onUpdatePayment} />
+        <MemberPayments member={member} planFees={planFees} onUpdate={onUpdatePayment} readOnly={readOnly} />
       </TabsContent>
       <TabsContent value="attendance" className="mt-4">
         <p className="text-sm text-muted-foreground">Attendance history will appear here.</p>
@@ -135,6 +140,7 @@ const Members = () => {
   const { data: planFees } = usePlanFeesQuery();
   const addMember = useAddMember();
   const updatePaymentMutation = useUpdatePayment(planFees);
+  const isAdmin = useIsAdmin();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "expired">("all");
@@ -144,7 +150,7 @@ const Members = () => {
   // Looked up rather than stored so payment edits show up in the open profile.
   const selectedMember = members.find((m) => m.id === selectedMemberId) ?? null;
 
-  const columns = useMemo(() => buildColumns(planFees ?? {}), [planFees]);
+  const columns = useMemo(() => buildColumns(planFees), [planFees]);
 
   const filtered = members.filter((m) => {
     const q = search.toLowerCase();
@@ -225,6 +231,7 @@ const Members = () => {
             <MemberProfile
               member={selectedMember}
               planFees={planFees}
+              readOnly={!isAdmin}
               onUpdatePayment={(period, patch) =>
                 updatePaymentMutation.mutate({ memberId: selectedMember.id, period, patch })
               }

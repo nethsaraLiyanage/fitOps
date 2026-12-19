@@ -18,9 +18,11 @@ interface MemberPaymentsProps {
   member: PayingMember;
   planFees: PlanFees;
   onUpdate: (period: string, patch: Partial<Payment>) => void;
+  /** Staff can see payments but only an administrator can change them. */
+  readOnly?: boolean;
 }
 
-export function MemberPayments({ member, planFees, onUpdate }: MemberPaymentsProps) {
+export function MemberPayments({ member, planFees, onUpdate, readOnly = false }: MemberPaymentsProps) {
   const payments = visiblePayments(member, planFees);
   const monthly = member.paymentMethod === "Monthly";
 
@@ -54,6 +56,7 @@ export function MemberPayments({ member, planFees, onUpdate }: MemberPaymentsPro
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <Select
                 value={payment.status}
+                disabled={readOnly}
                 onValueChange={(value) => onUpdate(payment.period, { status: value as PaymentStatus })}
               >
                 <SelectTrigger
@@ -71,7 +74,7 @@ export function MemberPayments({ member, planFees, onUpdate }: MemberPaymentsPro
                 </SelectContent>
               </Select>
 
-              <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <label className={`flex items-center gap-2 text-xs ${readOnly ? "" : "cursor-pointer"}`}>
                 {payment.verified ? (
                   <ShieldCheck className="h-4 w-4 text-primary" />
                 ) : (
@@ -82,6 +85,7 @@ export function MemberPayments({ member, planFees, onUpdate }: MemberPaymentsPro
                 </span>
                 <Switch
                   checked={payment.verified}
+                  disabled={readOnly}
                   onCheckedChange={(verified) => onUpdate(payment.period, { verified })}
                   aria-label={`Mark ${formatPeriod(payment.period)} payment as verified`}
                 />
@@ -91,6 +95,7 @@ export function MemberPayments({ member, planFees, onUpdate }: MemberPaymentsPro
         ))}
       </div>
 
+      {readOnly && <p className="text-xs text-muted-foreground">Only an administrator can change payments.</p>}
       <p className="text-xs text-muted-foreground">
         Changing a payment status clears its verification, so every payment has to be verified again after it is edited.
       </p>

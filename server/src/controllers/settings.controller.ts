@@ -19,6 +19,5 @@ export const updateAccountHandler = asyncHandler(async (req: Request, res: Respo
 
 export const updatePasswordHandler = asyncHandler(async (req: Request, res: Response) => {
   const { userId } = req as AuthenticatedRequest;
-  await settingsService.updatePassword(userId, req.body as UpdatePasswordInput);
-  res.status(204).send();
+  res.json(await settingsService.updatePassword(userId, req.body as UpdatePasswordInput));
 });
