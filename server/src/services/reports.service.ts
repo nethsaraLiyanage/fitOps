@@ -188,8 +188,9 @@ export async function attendanceCsv(days = 90): Promise<string> {
         member: member?.name ?? "Unknown member",
         membershipId: member?.membershipId ?? "",
         checkIn: clock(record.checkIn),
-        checkOut: record.checkOut ? clock(record.checkOut) : "",
-        minutes: record.checkOut ? Math.round((record.checkOut.getTime() - record.checkIn.getTime()) / 60000) : "",
+        // An auto-closed visit has no real exit time, so it reports neither one nor a duration.
+        checkOut: record.checkOut && !record.autoClosed ? clock(record.checkOut) : "",
+        minutes: record.checkOut && !record.autoClosed ? Math.round((record.checkOut.getTime() - record.checkIn.getTime()) / 60000) : "",
       };
     }),
     {

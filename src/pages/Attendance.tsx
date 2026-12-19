@@ -69,7 +69,7 @@ const Attendance = () => {
       ),
     },
     { key: "checkIn", label: "Check In", render: (row) => formatTime(row.checkIn) },
-    { key: "checkOut", label: "Check Out", render: (row) => formatTime(row.checkOut) },
+    { key: "checkOut", label: "Check Out", render: (row) => formatTime(row.autoClosed ? null : row.checkOut) },
     {
       key: "duration",
       label: "Duration",

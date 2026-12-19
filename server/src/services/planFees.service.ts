@@ -1,3 +1,5 @@
+import { toDayKey } from "../utils/time.js";
+
 export type PaymentMethod = "Monthly" | "Annual";
 export type PlanFees = Record<string, Record<PaymentMethod, number>>;
 
@@ -13,4 +15,5 @@ const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pad
 export const currentPeriod = (method: PaymentMethod, from = new Date()) =>
   method === "Monthly" ? monthKey(from) : String(from.getFullYear());
 
-export const todayISO = () => new Date().toISOString().slice(0, 10);
+/** The gym's calendar date, not UTC's (which lags Colombo by a day until 05:30). */
+export const todayISO = () => toDayKey(new Date());

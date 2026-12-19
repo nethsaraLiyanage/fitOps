@@ -8,18 +8,24 @@ import {
   heatColor,
 } from "./attendance-data";
 
-const record = (checkIn: string, checkOut: string | null): AttendanceRecord => ({
+const record = (checkIn: string, checkOut: string | null, autoClosed = false): AttendanceRecord => ({
   id: "1",
   memberId: "m1",
   memberName: "Sarah Connor",
   membershipId: "GYM-0001",
   checkIn,
   checkOut,
+  source: "manual",
+  autoClosed,
 });
 
 describe("formatDuration", () => {
   it("reports an open session as 'In gym'", () => {
     expect(formatDuration(record("2026-09-03T06:30:00.000Z", null))).toBe("In gym");
+  });
+
+  it("doesn't invent a duration for a visit the system closed", () => {
+    expect(formatDuration(record("2026-09-03T06:30:00.000Z", "2026-09-03T06:30:00.000Z", true))).toBe("No check-out");
   });
 
   it("formats hours and minutes", () => {

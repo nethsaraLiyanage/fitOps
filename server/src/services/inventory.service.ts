@@ -1,9 +1,12 @@
+import { isValidObjectId } from "mongoose";
 import { InventoryItem } from "../models/index.js";
 import { ApiError } from "../utils/ApiError.js";
+import { toDayKey } from "../utils/time.js";
 import { CreateInventoryItemInput, StockAdjustmentInput } from "../schemas/inventory.schema.js";
 import { logActivity } from "./activity.service.js";
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+/** The gym's calendar date. toISOString() gave the UTC date, which is yesterday in Colombo until 05:30. */
+const todayISO = () => toDayKey(new Date());
 
 type ItemStatus = "active" | "low" | "critical";
 
@@ -35,28 +38,38 @@ export async function createInventoryItem(input: CreateInventoryItemInput) {
 }
 
 export async function adjustStock(id: string, input: StockAdjustmentInput, actorId?: string) {
-  const item = await InventoryItem.findById(id);
-  if (!item) throw ApiError.notFound("Inventory item not found");
+  if (!isValidObjectId(id)) throw ApiError.notFound("Inventory item not found");
 
-  if (input.direction === "remove" && input.quantity > item.stock) {
-    throw ApiError.badRequest(`Cannot remove ${input.quantity} units — only ${item.stock} in stock.`);
+  const delta = input.direction === "add" ? input.quantity : -input.quantity;
+  const movement = { date: todayISO(), direction: input.direction, quantity: input.quantity, note: input.note ?? null };
+
+  // One atomic update: the stock check and the change can't be split by a concurrent adjustment, so two
+  // removals can't both pass the check against the same stock and drive it below zero.
+  const before = await InventoryItem.findOneAndUpdate(
+    input.direction === "remove" ? { _id: id, stock: { $gte: input.quantity } } : { _id: id },
+    { $inc: { stock: delta }, $push: { movements: movement } },
+    { new: false },
+  );
+
+  if (!before) {
+    const current = await InventoryItem.findById(id, { stock: 1 });
+    if (!current) throw ApiError.notFound("Inventory item not found");
+    throw ApiError.badRequest(`Cannot remove ${input.quantity} units — only ${current.stock} in stock.`);
   }
 
-  item.stock += input.direction === "add" ? input.quantity : -input.quantity;
-  item.movements.push({ date: todayISO(), direction: input.direction, quantity: input.quantity, note: input.note ?? null });
-  await item.save();
-
-  const updated = toClientItem(item);
+  const previousStatus = deriveStatus(before.stock, before.minStock);
+  const updated = toClientItem({ ...before.toObject(), stock: before.stock + delta, movements: [...before.movements, movement] });
 
   if (input.direction === "add") {
-    await logActivity("inventory.restocked", `${item.name} restocked (+${input.quantity} units)`, actorId);
+    await logActivity("inventory.restocked", `${before.name} restocked (+${input.quantity} units)`, actorId);
   }
 
-  // A removal that pushes an item under its threshold is the entry worth surfacing.
-  if (updated.status !== "active") {
+  // Only when the item crosses into a worse state; a restock that leaves it still low isn't news.
+  const severity = { active: 0, low: 1, critical: 2 } as const;
+  if (severity[updated.status] > severity[previousStatus]) {
     await logActivity(
       "inventory.low_stock",
-      `${item.name} stock ${updated.status === "critical" ? "critically low" : "running low"} (${item.stock} left)`,
+      `${before.name} stock ${updated.status === "critical" ? "critically low" : "running low"} (${updated.stock} left)`,
       actorId,
     );
   }

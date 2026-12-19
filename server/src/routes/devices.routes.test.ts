@@ -18,7 +18,7 @@ describe("device routes", () => {
     Member.create({
       membershipId,
       name,
-      nic: "990000000V",
+      nic: `NIC-${membershipId}`,
       email: `${membershipId.toLowerCase()}@example.com`,
       phone: "0770000000",
       joined: "2026-01-15",
@@ -188,6 +188,46 @@ describe("device routes", () => {
 
       expect(res.body.results.map((r: { outcome: string }) => r.outcome)).toEqual(["checked_in", "repeat"]);
       expect((await AttendanceRecord.findOne())?.checkOut).toBeNull();
+    });
+
+    /** Like at(), on a day `daysBack` days ago. */
+    const onDay = (daysBack: number, hour: number, minute = 0) => {
+      const d = dayAt(hour, minute, 0, daysBack);
+      const pad = (n: number) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(hour)}:${pad(minute)}:00`;
+    };
+
+    it("closes a visit that runs past midnight instead of opening a second one", async () => {
+      const res = await punch([
+        { biometricId: "17", punchedAt: onDay(3, 23, 50) },
+        { biometricId: "17", punchedAt: onDay(2, 0, 20) },
+      ]);
+
+      expect(res.body.results.map((r: { outcome: string }) => r.outcome)).toEqual(["checked_in", "checked_out"]);
+      expect(await AttendanceRecord.countDocuments()).toBe(1);
+    });
+
+    it("closes a visit abandoned the day before and opens a fresh one", async () => {
+      const res = await punch([
+        { biometricId: "17", punchedAt: onDay(3, 7) },
+        { biometricId: "17", punchedAt: onDay(2, 7) },
+      ]);
+
+      expect(res.body.results.map((r: { outcome: string }) => r.outcome)).toEqual(["checked_in", "checked_in"]);
+      const [first, second] = await AttendanceRecord.find().sort({ checkIn: 1 });
+      expect(first.autoClosed).toBe(true);
+      expect(second.checkOut).toBeNull();
+    });
+
+    it("applies a punch once when the bridge retries the batch concurrently", async () => {
+      const batch = [{ biometricId: "17", punchedAt: at(7, 5) }];
+
+      const [a, b] = await Promise.all([punch(batch), punch(batch)]);
+
+      const outcomes = [a.body.results[0].outcome, b.body.results[0].outcome].sort();
+      expect(outcomes).toEqual(["checked_in", "duplicate"]);
+      expect(await AttendanceRecord.countDocuments()).toBe(1);
+      expect(await DevicePunch.countDocuments({ outcome: "checked_in" })).toBe(1);
     });
 
     it("re-sending the same batch is a no-op", async () => {

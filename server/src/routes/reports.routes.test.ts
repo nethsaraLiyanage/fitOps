@@ -23,7 +23,7 @@ describe("reports routes", () => {
     Member.create({
       membershipId,
       name: `Member ${membershipId}`,
-      nic: "990000000V",
+      nic: `NIC-${membershipId}`,
       email: `${membershipId.toLowerCase()}@example.com`,
       phone: "0770000000",
       joined,
@@ -87,7 +87,7 @@ describe("reports routes", () => {
     const member = await makeMember("GYM-0001", "2026-01-01");
 
     // 14 check-ins inside the most recent week, none earlier.
-    const recent = Array.from({ length: 14 }, () => ({ memberId: member._id, checkIn: daysAgo(2), checkOut: null }));
+    const recent = Array.from({ length: 14 }, () => ({ memberId: member._id, checkIn: daysAgo(2), checkOut: daysAgo(2) }));
     await AttendanceRecord.create(recent);
 
     const { attendanceTrend } = await getSummary();
@@ -102,11 +102,11 @@ describe("reports routes", () => {
     const sevenDaysAgo = daysAgo(7);
 
     await AttendanceRecord.create([
-      { memberId: member._id, checkIn: sevenDaysAgo, checkOut: null },
-      { memberId: member._id, checkIn: sevenDaysAgo, checkOut: null },
+      { memberId: member._id, checkIn: sevenDaysAgo, checkOut: sevenDaysAgo },
+      { memberId: member._id, checkIn: sevenDaysAgo, checkOut: sevenDaysAgo },
       // Today is in progress, so these must not count towards today's weekday.
-      { memberId: member._id, checkIn: daysAgo(0), checkOut: null },
-      { memberId: member._id, checkIn: daysAgo(0), checkOut: null },
+      { memberId: member._id, checkIn: daysAgo(0), checkOut: daysAgo(0) },
+      { memberId: member._id, checkIn: daysAgo(0), checkOut: daysAgo(0) },
       { memberId: member._id, checkIn: daysAgo(0), checkOut: null },
     ]);
 

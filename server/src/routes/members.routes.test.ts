@@ -58,8 +58,24 @@ describe("members routes", () => {
     expect(res1.body.payments).toHaveLength(1);
     expect(res1.body.payments[0]).toMatchObject({ amount: 6500, status: "pending", verified: false, paidOn: null });
 
-    const res2 = await request(app).post("/api/members").set(auth()).send({ ...payload, email: "jane2@example.com" });
+    const res2 = await request(app).post("/api/members").set(auth()).send({ ...payload, nic: "200012345679", email: "jane2@example.com" });
     expect(res2.body.membershipId).toBe("GYM-0002");
+  });
+
+  it("refuses to register the same NIC or email twice", async () => {
+    const payload = {
+      name: "Jane Doe", nic: "200012345678", email: "jane@example.com", phone: "+1 555-0100",
+      plan: "Basic", paymentMethod: "Monthly", status: "active", joined: "2026-01-01",
+    };
+    expect((await request(app).post("/api/members").set(auth()).send(payload)).status).toBe(201);
+
+    const sameNic = await request(app).post("/api/members").set(auth()).send({ ...payload, email: "other@example.com" });
+    expect(sameNic.status).toBe(409);
+    expect(sameNic.body.error.message).toMatch(/nic/i);
+
+    // Emails compare case-insensitively.
+    const sameEmail = await request(app).post("/api/members").set(auth()).send({ ...payload, nic: "200099999999", email: "JANE@example.com" });
+    expect(sameEmail.status).toBe(409);
   });
 
   it("rejects an invalid member payload with 400", async () => {

@@ -1,10 +1,10 @@
 import { isValidObjectId } from "mongoose";
 import { AttendanceRecord, DevicePunch, Member } from "../models/index.js";
-import { PUNCH_OUTCOMES } from "../models/DevicePunch.js";
+import { PUNCH_OUTCOMES, PUNCH_PROCESSING } from "../models/DevicePunch.js";
 import { ApiError } from "../utils/ApiError.js";
 import { CheckInInput } from "../schemas/attendance.schema.js";
 import { PunchBatchInput } from "../schemas/device.schema.js";
-import { GYM_TIMEZONE, daysAgo, startOfDay, startOfToday, startOfTomorrow } from "../utils/time.js";
+import { GYM_TIMEZONE, daysAgo, startOfToday, startOfTomorrow } from "../utils/time.js";
 import { logActivity } from "./activity.service.js";
 
 const toClientRecord = (doc: any) => {
@@ -19,14 +19,41 @@ const toClientRecord = (doc: any) => {
     checkIn: doc.checkIn.toISOString(),
     checkOut: doc.checkOut ? doc.checkOut.toISOString() : null,
     source: doc.source ?? "manual",
+    autoClosed: !!doc.autoClosed,
   };
 };
 
 const withMember = (query: any) => query.populate("memberId", "name membershipId");
 
+/**
+ * No real visit lasts longer than this. A visit still open after it was abandoned (the member left without a
+ * check-out), and is closed by the system rather than left blocking the member's next check-in forever.
+ */
+export const MAX_VISIT_MS = 6 * 60 * 60 * 1000;
+
+const isDuplicateKey = (error: unknown) => (error as { code?: number }).code === 11000;
+
+/** Closes a member's visits that were left open longer than MAX_VISIT_MS before `now`. */
+async function closeAbandonedVisits(memberId: unknown, now: Date) {
+  const cutoff = new Date(now.getTime() - MAX_VISIT_MS);
+  await AttendanceRecord.updateMany({ memberId, checkOut: null, checkIn: { $lt: cutoff } }, [
+    { $set: { checkOut: "$checkIn", autoClosed: true } },
+  ]);
+}
+
+/**
+ * Today's visits, plus any still in progress from before midnight, so a member who arrived at 23:30 still shows
+ * as in the gym (and can be checked out) after the date rolls over.
+ */
 export async function listToday() {
+  const now = new Date();
   const records = await withMember(
-    AttendanceRecord.find({ checkIn: { $gte: startOfToday(), $lt: startOfTomorrow() } }).sort({ checkIn: -1 }),
+    AttendanceRecord.find({
+      $or: [
+        { checkIn: { $gte: startOfToday(), $lt: startOfTomorrow() } },
+        { checkOut: null, checkIn: { $gte: new Date(now.getTime() - MAX_VISIT_MS) } },
+      ],
+    }).sort({ checkIn: -1 }),
   );
   return records.map(toClientRecord);
 }
@@ -35,15 +62,18 @@ export async function checkIn(input: CheckInInput, actorId?: string) {
   const member = await Member.findById(input.memberId);
   if (!member) throw ApiError.notFound("Member not found");
 
-  // Scoped to today so a forgotten check-out from a previous day doesn't lock the member out.
-  const openToday = await AttendanceRecord.findOne({
-    memberId: member._id,
-    checkOut: null,
-    checkIn: { $gte: startOfToday() },
-  });
-  if (openToday) throw ApiError.conflict(`${member.name} is already checked in.`);
+  const now = new Date();
+  // A forgotten check-out from hours ago shouldn't lock the member out.
+  await closeAbandonedVisits(member._id, now);
 
-  const record = await AttendanceRecord.create({ memberId: member._id, checkIn: new Date(), checkOut: null });
+  let record;
+  try {
+    record = await AttendanceRecord.create({ memberId: member._id, checkIn: now, checkOut: null });
+  } catch (error) {
+    // The one-open-visit index: either a visit in progress, or a concurrent check-in that won the race.
+    if (isDuplicateKey(error)) throw ApiError.conflict(`${member.name} is already checked in.`);
+    throw error;
+  }
   await logActivity("attendance.checked_in", `${member.name} checked in`, actorId);
 
   await record.populate("memberId", "name membershipId");
@@ -53,12 +83,13 @@ export async function checkIn(input: CheckInInput, actorId?: string) {
 export async function checkOut(id: string) {
   if (!isValidObjectId(id)) throw ApiError.notFound("Attendance record not found");
 
-  const record = await AttendanceRecord.findById(id);
-  if (!record) throw ApiError.notFound("Attendance record not found");
-  if (record.checkOut) throw ApiError.conflict("This member has already checked out.");
+  // Conditional on still being open, so two check-outs can't both succeed and overwrite each other's time.
+  const record = await AttendanceRecord.findOneAndUpdate({ _id: id, checkOut: null }, { checkOut: new Date() }, { new: true });
+  if (!record) {
+    if (await AttendanceRecord.exists({ _id: id })) throw ApiError.conflict("This member has already checked out.");
+    throw ApiError.notFound("Attendance record not found");
+  }
 
-  record.checkOut = new Date();
-  await record.save();
   await record.populate("memberId", "name membershipId");
   return toClientRecord(record);
 }
@@ -84,8 +115,9 @@ export type PunchResult = {
 
 /**
  * Fingerprint devices report a bare "punch" with no notion of in or out, so the
- * direction is inferred: a punch while the member has an open visit that day
- * closes it, any other punch opens a new one. A punch within the repeat window
+ * direction is inferred: a punch while the member has a visit open (started within
+ * MAX_VISIT_MS, so a 23:50 → 00:10 visit closes normally) closes it, any other punch
+ * opens a new one. A punch within the repeat window
  * of an existing check-in or check-out is a double press and changes nothing,
  * which also makes re-applying the same punch harmless.
  */
@@ -97,15 +129,15 @@ async function applyPunch(punch: Punch, deviceId: string) {
   const member = await Member.findOne({ biometricId: punch.biometricId });
   if (!member) return { outcome: "unknown_member" as const, member: null, record: null };
 
-  const dayStart = startOfDay(punch.punchedAt);
-  const dayEnd = new Date(dayStart);
-  dayEnd.setDate(dayEnd.getDate() + 1);
-
-  const visits = await AttendanceRecord.find({ memberId: member._id, checkIn: { $gte: dayStart, $lt: dayEnd } }).sort({
-    checkIn: 1,
-  });
-
   const at = punch.punchedAt.getTime();
+  await closeAbandonedVisits(member._id, punch.punchedAt);
+
+  // Every visit this punch could belong to: one that started up to MAX_VISIT_MS earlier, or a double press just after.
+  const visits = await AttendanceRecord.find({
+    memberId: member._id,
+    checkIn: { $gte: new Date(at - MAX_VISIT_MS), $lt: new Date(at + REPEAT_PUNCH_WINDOW_MS) },
+  }).sort({ checkIn: 1 });
+
   const near = (date: Date | null | undefined) => !!date && Math.abs(date.getTime() - at) < REPEAT_PUNCH_WINDOW_MS;
   if (visits.some((v) => near(v.checkIn) || near(v.checkOut))) {
     return { outcome: "repeat" as const, member, record: null };
@@ -114,9 +146,14 @@ async function applyPunch(punch: Punch, deviceId: string) {
   const latest = visits.filter((v) => v.checkIn.getTime() <= at).at(-1);
 
   if (latest && !latest.checkOut) {
-    latest.checkOut = punch.punchedAt;
-    await latest.save();
-    return { outcome: "checked_out" as const, member, record: latest };
+    // Conditional, so a punch on a second scanner racing this one can't close the same visit twice.
+    const closed = await AttendanceRecord.findOneAndUpdate(
+      { _id: latest._id, checkOut: null },
+      { checkOut: punch.punchedAt },
+      { new: true },
+    );
+    if (!closed) return { outcome: "repeat" as const, member, record: null };
+    return { outcome: "checked_out" as const, member, record: closed };
   }
 
   // Falls inside a visit that already has both ends — neither an entry nor an exit.
@@ -124,13 +161,20 @@ async function applyPunch(punch: Punch, deviceId: string) {
     return { outcome: "repeat" as const, member, record: null };
   }
 
-  const record = await AttendanceRecord.create({
-    memberId: member._id,
-    checkIn: punch.punchedAt,
-    checkOut: null,
-    source: "biometric",
-    deviceId,
-  });
+  let record;
+  try {
+    record = await AttendanceRecord.create({
+      memberId: member._id,
+      checkIn: punch.punchedAt,
+      checkOut: null,
+      source: "biometric",
+      deviceId,
+    });
+  } catch (error) {
+    // Another scanner (or a manual check-in) opened a visit for this member a moment ago.
+    if (isDuplicateKey(error)) return { outcome: "repeat" as const, member, record: null };
+    throw error;
+  }
   await logActivity("attendance.checked_in", `${member.name} checked in (fingerprint)`);
   return { outcome: "checked_in" as const, member, record };
 }
@@ -139,25 +183,36 @@ async function recordPunch(punch: Punch, deviceId: string): Promise<PunchResult>
   const base = { biometricId: punch.biometricId, punchedAt: punch.punchedAt.toISOString() };
   const eventId = `${deviceId}:${punch.biometricId}:${base.punchedAt}`;
 
-  if (await DevicePunch.exists({ eventId })) return { ...base, outcome: "duplicate" };
-
-  const { outcome, member, record } = await applyPunch(punch, deviceId);
-
+  // Claim the punch before applying it. Checking for the row and inserting it afterwards left a gap in which a
+  // bridge retrying the same batch could apply the punch twice; the unique eventId makes the claim atomic.
+  let claim;
   try {
-    await DevicePunch.create({
+    claim = await DevicePunch.create({
       eventId,
       deviceId,
       biometricId: punch.biometricId,
       punchedAt: punch.punchedAt,
-      outcome,
-      memberId: member?._id ?? null,
-      attendanceRecordId: record?._id ?? null,
+      outcome: PUNCH_PROCESSING,
     });
   } catch (error) {
-    // A concurrent retry of the same batch got there first; applyPunch saw its effect as a repeat.
-    if ((error as { code?: number }).code === 11000) return { ...base, outcome: "duplicate" };
+    if (isDuplicateKey(error)) return { ...base, outcome: "duplicate" };
     throw error;
   }
+
+  let applied;
+  try {
+    applied = await applyPunch(punch, deviceId);
+  } catch (error) {
+    // Release the claim so the bridge's retry can process the punch.
+    await DevicePunch.deleteOne({ _id: claim._id });
+    throw error;
+  }
+  const { outcome, member, record } = applied;
+
+  await DevicePunch.updateOne(
+    { _id: claim._id },
+    { outcome, memberId: member?._id ?? null, attendanceRecordId: record?._id ?? null },
+  );
 
   return member ? { ...base, outcome, memberName: member.name, membershipStatus: member.status } : { ...base, outcome };
 }

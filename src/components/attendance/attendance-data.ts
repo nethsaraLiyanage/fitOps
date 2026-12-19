@@ -6,6 +6,9 @@ export type AttendanceRecord = {
   /** ISO timestamps — the server sends instants, this module owns the display formatting. */
   checkIn: string;
   checkOut: string | null;
+  source: "manual" | "biometric";
+  /** Left open and closed by the system; there is no real check-out time. */
+  autoClosed: boolean;
 };
 
 /** One non-empty bucket of the peak-hour aggregation. `weekday` is Monday-first 0..6. */
@@ -36,6 +39,7 @@ export function formatHour(hour: number): string {
 /** Time spent in the gym, or "In gym" while the member hasn't checked out yet. */
 export function formatDuration(record: AttendanceRecord): string {
   if (!record.checkOut) return "In gym";
+  if (record.autoClosed) return "No check-out";
 
   const elapsedMs = new Date(record.checkOut).getTime() - new Date(record.checkIn).getTime();
   const minutes = Math.max(0, Math.round(elapsedMs / 60000));

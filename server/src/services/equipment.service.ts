@@ -1,9 +1,11 @@
 import { Equipment } from "../models/index.js";
 import { ApiError } from "../utils/ApiError.js";
+import { toDayKey } from "../utils/time.js";
 import { AddMaintenanceLogInput, CreateEquipmentInput, UpdateEquipmentStatusInput } from "../schemas/equipment.schema.js";
 import { logActivity } from "./activity.service.js";
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+/** The gym's calendar date, not UTC's (which lags Colombo by a day until 05:30). */
+const todayISO = () => toDayKey(new Date());
 
 const toClientEquipment = (doc: any) => ({
   id: String(doc._id),
