@@ -159,7 +159,8 @@ export function DataTable<T extends object>({
                   : {})}
               >
                 {columns.map((col) => (
-                  <TableCell key={col.key} className="text-sm text-foreground">
+                  // One line per cell: on a phone the table scrolls sideways rather than wrapping "+1 555-0101" over three lines.
+                  <TableCell key={col.key} className="text-sm text-foreground whitespace-nowrap">
                     {col.render ? col.render(row) : ((row as Record<string, unknown>)[col.key] as ReactNode)}
                   </TableCell>
                 ))}

@@ -35,9 +35,9 @@ export function UpdateStatusDialog({ equipment, onOpenChange, onSubmit }: Update
           <DialogDescription>{equipment?.name}</DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label>Status</Label>
+          <Label htmlFor="equipment-status">Status</Label>
           <Select value={status} onValueChange={(v) => setStatus(v as EquipmentStatus)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id="equipment-status"><SelectValue /></SelectTrigger>
             <SelectContent>
               {STATUS_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
             </SelectContent>

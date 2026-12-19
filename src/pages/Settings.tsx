@@ -145,7 +145,7 @@ const Settings = () => {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Gym Name</FormLabel>
+                        <FormLabel>Gym Name</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -156,7 +156,7 @@ const Settings = () => {
                     name="phone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Phone</FormLabel>
+                        <FormLabel>Phone</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -167,7 +167,7 @@ const Settings = () => {
                     name="address"
                     render={({ field }) => (
                       <FormItem className="sm:col-span-2">
-                        <FormLabel className="text-muted-foreground">Address</FormLabel>
+                        <FormLabel>Address</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -178,7 +178,7 @@ const Settings = () => {
                     name="hours"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Operating Hours</FormLabel>
+                        <FormLabel>Operating Hours</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -189,7 +189,7 @@ const Settings = () => {
                     name="maxCapacity"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Max Capacity</FormLabel>
+                        <FormLabel>Max Capacity</FormLabel>
                         <FormControl><Input {...field} type="number" className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -218,7 +218,7 @@ const Settings = () => {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Name</FormLabel>
+                        <FormLabel>Name</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -229,7 +229,7 @@ const Settings = () => {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Email</FormLabel>
+                        <FormLabel>Email</FormLabel>
                         <FormControl><Input {...field} type="email" className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -254,8 +254,9 @@ const Settings = () => {
                       name="currentPassword"
                       render={({ field }) => (
                         <FormItem>
+                          <FormLabel>Current password</FormLabel>
                           <FormControl>
-                            <Input {...field} type="password" placeholder="Current password" className={inputClass} />
+                            <Input {...field} type="password" autoComplete="current-password" placeholder="Current password" className={inputClass} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -266,8 +267,9 @@ const Settings = () => {
                       name="newPassword"
                       render={({ field }) => (
                         <FormItem>
+                          <FormLabel>New password</FormLabel>
                           <FormControl>
-                            <Input {...field} type="password" placeholder="New password" className={inputClass} />
+                            <Input {...field} type="password" autoComplete="new-password" placeholder="New password" className={inputClass} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

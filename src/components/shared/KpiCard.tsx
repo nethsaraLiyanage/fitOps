@@ -1,4 +1,4 @@
-import { LucideIcon } from "lucide-react";
+import { LucideIcon, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -30,13 +30,16 @@ export function KpiCard({ title, value, change, changeType = "neutral", icon: Ic
           {!loading && change && (
             <p
               className={cn(
-                "text-xs font-medium",
+                "flex items-start gap-1 text-xs font-medium",
                 changeType === "positive" && "text-success",
                 changeType === "negative" && "text-destructive",
                 changeType === "neutral" && "text-muted-foreground"
               )}
             >
-              {change}
+              {/* An icon as well as the colour, so good and bad news don't rely on telling green from red. */}
+              {changeType === "positive" && <TrendingUp className="h-3.5 w-3.5 mt-px shrink-0" aria-label="Good" />}
+              {changeType === "negative" && <TrendingDown className="h-3.5 w-3.5 mt-px shrink-0" aria-label="Needs attention" />}
+              <span>{change}</span>
             </p>
           )}
         </div>
