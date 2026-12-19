@@ -3,8 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { UserPlus, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { TableSearch } from "@/components/shared/TableSearch";
+import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,11 +22,13 @@ const buildColumns = (planFees: PlanFees | undefined): Column<Member>[] => [
   {
     key: "membershipId",
     label: "Member ID",
+    sortable: true,
     render: (row) => <span className="font-mono text-xs text-muted-foreground">{row.membershipId}</span>,
   },
   {
     key: "name",
     label: "Member",
+    sortable: true,
     render: (row) => (
       <div>
         <p className="font-medium text-foreground">{row.name}</p>
@@ -35,7 +37,7 @@ const buildColumns = (planFees: PlanFees | undefined): Column<Member>[] => [
     ),
   },
   { key: "phone", label: "Phone" },
-  { key: "plan", label: "Plan" },
+  { key: "plan", label: "Plan", sortable: true },
   {
     key: "paymentMethod",
     label: "Payment",
@@ -56,9 +58,10 @@ const buildColumns = (planFees: PlanFees | undefined): Column<Member>[] => [
   {
     key: "status",
     label: "Status",
+    sortable: true,
     render: (row) => <StatusBadge status={row.status} />,
   },
-  { key: "joined", label: "Joined" },
+  { key: "joined", label: "Joined", sortable: true },
 ];
 
 const MemberProfile = ({
@@ -192,20 +195,13 @@ const Members = () => {
       <QueryErrorBanner queries={[membersQuery, planFeesQuery]} />
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search members, NIC or ID..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-secondary border-input"
-          />
-        </div>
+        <TableSearch value={search} onChange={setSearch} placeholder="Search members, NIC or ID…" />
         <div className="flex gap-2">
           {(["all", "active", "expired"] as const).map((f) => (
             <Button
               key={f}
               variant={filter === f ? "default" : "outline"}
+              aria-pressed={filter === f}
               size="sm"
               onClick={() => setFilter(f)}
               className="capitalize"

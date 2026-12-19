@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { TableSearch } from "@/components/shared/TableSearch";
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -15,11 +16,11 @@ import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 import { useSearchParams } from "react-router-dom";
 
 const columns: Column<EquipmentType>[] = [
-  { key: "name", label: "Equipment", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
-  { key: "category", label: "Category" },
-  { key: "condition", label: "Condition" },
-  { key: "lastMaintenance", label: "Last Maintenance", render: (row) => row.lastMaintenance ?? "Never" },
-  { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} /> },
+  { key: "name", label: "Equipment", sortable: true, render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
+  { key: "category", label: "Category", sortable: true },
+  { key: "condition", label: "Condition", sortable: true },
+  { key: "lastMaintenance", label: "Last Maintenance", sortable: true, render: (row) => row.lastMaintenance ?? "Never" },
+  { key: "status", label: "Status", sortable: true, render: (row) => <StatusBadge status={row.status} /> },
 ];
 
 const Equipment = () => {
@@ -43,6 +44,10 @@ const Equipment = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState<EquipmentType | null>(null);
   const [technicianTarget, setTechnicianTarget] = useState<EquipmentType | null>(null);
+
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  const filtered = term ? equipment.filter((e) => [e.name, e.category, e.condition].some((f) => f?.toLowerCase().includes(term))) : equipment;
 
   // Looked up rather than stored so status/maintenance edits show up in the open profile.
   const selected = equipment.find((e) => e.id === selectedId) ?? null;
@@ -75,11 +80,14 @@ const Equipment = () => {
       <QueryErrorBanner queries={[equipmentQuery]} />
 
       <Dialog open={!!selected} onOpenChange={() => setSelectedId(null)}>
+        <div className="mb-4">
+          <TableSearch value={search} onChange={setSearch} placeholder="Search equipment by name or category…" />
+        </div>
         <DataTable
           columns={columns}
-          data={equipment}
+          data={filtered}
           loading={equipmentQuery.isPending}
-          emptyMessage="No equipment yet."
+          emptyMessage={equipment.length ? "No equipment matches your search." : "No equipment yet."}
           onRowClick={(row) => setSelectedId(row.id)}
           rowLabel={(row) => `Open ${row.name}`}
         />

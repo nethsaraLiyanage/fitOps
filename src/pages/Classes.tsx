@@ -81,10 +81,10 @@ const Classes = () => {
   };
 
   const sessionCols: Column<ClassSession>[] = [
-    { key: "date", label: "Date" },
+    { key: "date", label: "Date", sortable: true },
     { key: "title", label: "Class", render: (r) => <span className="font-medium text-foreground">{r.title}</span> },
     { key: "discipline", label: "Discipline" },
-    { key: "coach", label: "Coach" },
+    { key: "coach", label: "Coach", sortable: true },
     { key: "attended", label: "Attendance", render: (r) => `${r.attended}/${r.capacity}` },
     { key: "rounds", label: "Rounds" },
     {

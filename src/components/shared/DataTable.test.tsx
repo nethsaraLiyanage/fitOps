@@ -26,6 +26,52 @@ describe("DataTable", () => {
   });
 });
 
+describe("DataTable sorting and paging", () => {
+  const rows = Array.from({ length: 23 }, (_, i) => ({ id: String(i), name: `Member ${String(i + 1).padStart(2, "0")}`, last: i % 3 === 0 ? null : `2026-0${(i % 9) + 1}-01` }));
+  const cols = [
+    { key: "name", label: "Name", sortable: true },
+    { key: "last", label: "Last", sortable: true },
+  ];
+  const firstCell = () => screen.getAllByRole("row")[1].querySelector("td")?.textContent;
+
+  it("shows ten rows a page and pages through the rest", () => {
+    render(<DataTable columns={cols} data={rows} />);
+    expect(screen.getAllByRole("row")).toHaveLength(11); // header + 10
+    expect(screen.getByText("1–10 of 23")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("21–23 of 23")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+
+  it("sorts ascending, then descending, then back to the original order", () => {
+    render(<DataTable columns={cols} data={rows} />);
+    const header = screen.getByRole("button", { name: /Name/ });
+
+    fireEvent.click(header);
+    expect(firstCell()).toBe("Member 01");
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "ascending");
+
+    fireEvent.click(header);
+    expect(firstCell()).toBe("Member 23");
+
+    fireEvent.click(header);
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "none");
+  });
+
+  it("keeps empty values last in both directions", () => {
+    render(<DataTable columns={cols} data={rows} pageSize={50} />);
+    const header = screen.getByRole("button", { name: /Last/ });
+    const lastCell = () => screen.getAllByRole("row").at(-1)?.querySelectorAll("td")[1].textContent;
+
+    fireEvent.click(header);
+    expect(lastCell()).toBe("");
+    fireEvent.click(header);
+    expect(lastCell()).toBe("");
+  });
+});
+
 describe("QueryErrorBanner", () => {
   it("retries only the queries that failed", () => {
     const ok = { isError: false, refetch: vi.fn() };

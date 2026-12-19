@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { TableSearch } from "@/components/shared/TableSearch";
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -14,11 +15,12 @@ import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 import { useSearchParams } from "react-router-dom";
 
 const columns: Column<InventoryItem>[] = [
-  { key: "name", label: "Item", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
-  { key: "category", label: "Category" },
+  { key: "name", label: "Item", sortable: true, render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
+  { key: "category", label: "Category", sortable: true },
   {
     key: "stock",
     label: "Stock",
+    sortable: true,
     render: (row) => (
       <div className="flex items-center gap-2">
         <span className="text-foreground">{row.stock}</span>
@@ -26,8 +28,9 @@ const columns: Column<InventoryItem>[] = [
       </div>
     ),
   },
-  { key: "supplier", label: "Supplier" },
-  { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} /> },
+  { key: "supplier", label: "Supplier", sortable: true },
+  // Sorted by severity rather than alphabetically, so "critical" comes before "low".
+  { key: "status", label: "Status", sortable: (row) => ({ critical: 0, low: 1, active: 2 })[row.status] ?? 3, render: (row) => <StatusBadge status={row.status} /> },
 ];
 
 const Inventory = () => {
@@ -49,6 +52,10 @@ const Inventory = () => {
   }, [searchParams]);
   const [addOpen, setAddOpen] = useState(false);
   const [adjustDirection, setAdjustDirection] = useState<StockDirection | null>(null);
+
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  const filtered = term ? inventory.filter((i) => [i.name, i.category, i.supplier].some((f) => f?.toLowerCase().includes(term))) : inventory;
 
   // Looked up rather than stored so stock adjustments show up in the open profile.
   const selected = inventory.find((i) => i.id === selectedId) ?? null;
@@ -82,11 +89,14 @@ const Inventory = () => {
       <QueryErrorBanner queries={[inventoryQuery]} />
 
       <Dialog open={!!selected} onOpenChange={() => setSelectedId(null)}>
+        <div className="mb-4">
+          <TableSearch value={search} onChange={setSearch} placeholder="Search items, category or supplier…" />
+        </div>
         <DataTable
           columns={columns}
-          data={inventory}
+          data={filtered}
           loading={inventoryQuery.isPending}
-          emptyMessage="No inventory items yet."
+          emptyMessage={inventory.length ? "No items match your search." : "No inventory items yet."}
           onRowClick={(row) => setSelectedId(row.id)}
           rowLabel={(row) => `Open ${row.name}`}
         />
