@@ -1,3 +1,5 @@
+import { formatGymTime } from "@/lib/gym-time";
+
 export type AttendanceRecord = {
   id: string;
   memberId: string;
@@ -28,7 +30,7 @@ export const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as c
 
 export function formatTime(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+  return formatGymTime(iso);
 }
 
 export function formatHour(hour: number): string {

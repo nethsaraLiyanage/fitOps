@@ -106,6 +106,9 @@ export const REPEAT_PUNCH_WINDOW_MS = 2 * 60 * 1000;
 /** Device clocks drift; a punch further ahead of the server than this means a misconfigured clock, not a visit. */
 const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
+/** Older than this is a reset device clock or a replayed dump, not a backlog worth turning into visits. */
+const MAX_PUNCH_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+
 type PunchOutcome = (typeof PUNCH_OUTCOMES)[number];
 type Punch = PunchBatchInput["punches"][number];
 
@@ -128,7 +131,8 @@ export type PunchResult = {
  * which also makes re-applying the same punch harmless.
  */
 async function applyPunch(punch: Punch, deviceId: string) {
-  if (punch.punchedAt.getTime() > Date.now() + MAX_CLOCK_SKEW_MS) {
+  const age = Date.now() - punch.punchedAt.getTime();
+  if (age < -MAX_CLOCK_SKEW_MS || age > MAX_PUNCH_AGE_MS) {
     return { outcome: "invalid_time" as const, member: null, record: null };
   }
 

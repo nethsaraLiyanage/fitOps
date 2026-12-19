@@ -1,4 +1,5 @@
 import { ClassFormValues, DAYS } from "./AddClassDialog";
+import { gymDayKey, gymParts } from "@/lib/gym-time";
 
 export type TrainingClass = ClassFormValues & { id: string; booked: number };
 
@@ -57,11 +58,11 @@ export function fmt(time: string) {
   return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
-/** DAYS starts on Monday, getDay() starts on Sunday. */
-export const todayKey = (from = new Date()) => DAYS[(from.getDay() + 6) % 7];
+/** Today's weekday at the gym, in DAYS' Monday-first order. */
+export const todayKey = (from = new Date()) => DAYS[gymParts(from).weekday];
 
-export const todayDate = (from = new Date()) =>
-  `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}-${String(from.getDate()).padStart(2, "0")}`;
+/** Today's date at the gym — the same key the server stamps on sessions. */
+export const todayDate = (from = new Date()) => gymDayKey(from);
 
 export type TodaySession = {
   key: string;

@@ -4,7 +4,7 @@
  * device under /api/devices first to get one.
  *
  *   DEVICE_KEY=fod_... npm run scanner                       # interactive: type a biometric ID, Enter = punch now
- *   DEVICE_KEY=fod_... npm run scanner -- punch 17 [time]    # one punch; time like 2026-10-22T07:45:00, default now
+ *   DEVICE_KEY=fod_... npm run scanner -- punch 17 [time]    # one punch; time like 2026-10-22T07:45:00 (gym time), default now
  *   DEVICE_KEY=fod_... npm run scanner -- roster
  *   DEVICE_KEY=fod_... npm run scanner -- heartbeat
  *
@@ -32,14 +32,15 @@ async function call(method: string, path: string, body?: unknown) {
   return data;
 }
 
-/** Devices report wall-clock time with no offset, so mimic that rather than sending UTC. */
-function localNow() {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
+/**
+ * "Now" as an exact instant. A real device sends its wall clock with no offset, which the server reads as gym
+ * time; this laptop's wall clock is only gym time if it happens to be in the gym's zone, so run against a
+ * deployment from anywhere else and those punches landed hours off or came back invalid_time. An explicit
+ * [time] argument is still sent as typed, like a device would, and read as gym time.
+ */
+const now = () => new Date().toISOString();
 
-async function punch(biometricId: string, punchedAt = localNow()) {
+async function punch(biometricId: string, punchedAt = now()) {
   const { results } = await call("POST", "/punches", { punches: [{ biometricId, punchedAt }] });
   console.log(`${punchedAt}  #${biometricId}  →`, results[0]);
 }

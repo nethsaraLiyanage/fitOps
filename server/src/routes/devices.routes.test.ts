@@ -292,6 +292,18 @@ describe("device routes", () => {
       expect(res.body.results[0]).toMatchObject({ outcome: "checked_in", membershipStatus: "expired" });
     });
 
+    it("treats a punch from months ago as a bad clock, not a visit", async () => {
+      const ancient = new Date(Date.now() - 200 * 24 * 60 * 60 * 1000).toISOString();
+      const res = await punch([{ biometricId: "17", punchedAt: ancient }]);
+      expect(res.body.results[0].outcome).toBe("invalid_time");
+      expect(await AttendanceRecord.countDocuments()).toBe(0);
+    });
+
+    it("rejects a date that doesn't exist instead of rolling it over", async () => {
+      const res = await punch([{ biometricId: "17", punchedAt: "2026-02-31T10:00:00" }]);
+      expect(res.status).toBe(400);
+    });
+
     it("rejects punches from a clock set in the future", async () => {
       const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
       const res = await punch([{ biometricId: "17", punchedAt: future }]);

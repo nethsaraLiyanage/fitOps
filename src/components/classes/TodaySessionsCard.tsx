@@ -3,6 +3,7 @@ import { Activity, CalendarX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClassesQuery, useSessionsQuery } from "./use-classes";
 import { fmt, levelStyles, sessionsToday, statusStyles } from "./class-data";
+import { gymWeekdayName } from "@/lib/gym-time";
 
 const MAX_ROWS = 4;
 
@@ -16,7 +17,7 @@ export function TodaySessionsCard() {
   const shown = today.slice(0, MAX_ROWS);
   const booked = today.reduce((total, s) => total + s.booked, 0);
   const capacity = today.reduce((total, s) => total + s.capacity, 0);
-  const dayLabel = new Date().toLocaleDateString("en-US", { weekday: "long" });
+  const dayLabel = gymWeekdayName();
 
   return (
     <div className="glass-card p-5 flex flex-col">

@@ -18,6 +18,7 @@ import { inventoryRouter } from "./routes/inventory.routes.js";
 import { membersRouter } from "./routes/members.routes.js";
 import { reportsRouter } from "./routes/reports.routes.js";
 import { settingsRouter } from "./routes/settings.routes.js";
+import { configRouter } from "./routes/config.routes.js";
 
 /**
  * helmet and express-rate-limit ship dual CJS/ESM builds. Which of their
@@ -76,6 +77,7 @@ export function createApp() {
   app.use("/api/reports", reportsRouter);
   app.use("/api/settings", settingsRouter);
   app.use("/api/activity", activityRouter);
+  app.use("/api/config", configRouter);
   app.use("/api/devices", devicesRouter);
   app.use("/api/biometric", biometricRouter);
 

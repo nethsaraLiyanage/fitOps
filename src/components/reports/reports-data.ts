@@ -1,3 +1,5 @@
+import { gymDayKey } from "@/lib/gym-time";
+
 export type MemberTrendPoint = {
   month: string;
   /** Signups in that month. There is no churn tracking in this app, so none is reported. */
@@ -38,7 +40,5 @@ export function categoryShare(value: number, slices: CategorySlice[]): number {
 }
 
 export function exportFilename(kind: ExportKind): string {
-  const today = new Date();
-  const stamp = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  return `fitops-${kind}-${stamp}.csv`;
+  return `fitops-${kind}-${gymDayKey()}.csv`;
 }

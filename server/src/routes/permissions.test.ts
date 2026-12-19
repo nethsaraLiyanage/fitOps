@@ -78,4 +78,12 @@ describe("roles and session validity", () => {
     const res = await request(app).get("/api/members").set(bearer("not-an-id", "Administrator"));
     expect(res.status).toBe(401);
   });
+
+  it("tells a signed-in client the gym's timezone", async () => {
+    expect((await request(app).get("/api/config")).status).toBe(401);
+
+    const res = await request(app).get("/api/config").set(bearer(staffId, "Staff"));
+    expect(res.status).toBe(200);
+    expect(res.body.timeZone).toEqual(expect.any(String));
+  });
 });
