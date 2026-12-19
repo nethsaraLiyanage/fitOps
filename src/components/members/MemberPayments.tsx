@@ -60,7 +60,7 @@ export function MemberPayments({ member, planFees, onUpdate, readOnly = false }:
                 onValueChange={(value) => onUpdate(payment.period, { status: value as PaymentStatus })}
               >
                 <SelectTrigger
-                  className="bg-secondary border-border h-9 w-full sm:w-40 capitalize"
+                  className="bg-secondary border-input h-9 w-full sm:w-40 capitalize"
                   aria-label={`Payment status for ${formatPeriod(payment.period)}`}
                 >
                   <SelectValue />
@@ -76,7 +76,7 @@ export function MemberPayments({ member, planFees, onUpdate, readOnly = false }:
 
               <label className={`flex items-center gap-2 text-xs ${readOnly ? "" : "cursor-pointer"}`}>
                 {payment.verified ? (
-                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  <ShieldCheck className="h-4 w-4 text-success" />
                 ) : (
                   <ShieldAlert className="h-4 w-4 text-muted-foreground" />
                 )}

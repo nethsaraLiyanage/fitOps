@@ -94,7 +94,7 @@ const Login = () => {
                         autoComplete="email"
                         placeholder="admin@fitops.lk"
                         {...field}
-                        className="bg-secondary border-border h-11"
+                        className="bg-secondary border-input h-11"
                       />
                     </FormControl>
                     <FormMessage />
@@ -116,7 +116,7 @@ const Login = () => {
                           autoComplete="current-password"
                           placeholder="••••••••"
                           {...field}
-                          className="bg-secondary border-border h-11 pr-11"
+                          className="bg-secondary border-input h-11 pr-11"
                         />
                       </FormControl>
                       <button

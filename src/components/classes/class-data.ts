@@ -33,8 +33,12 @@ export const DISCIPLINE_PRESETS = [
   "MMA",
 ] as const;
 
+/**
+ * A difficulty ramp, easiest to hardest. Beginner used to be brand red, the same as Sparring's danger red, so the
+ * two easiest-to-confuse levels looked identical.
+ */
 export const levelStyles: Record<string, string> = {
-  Beginner: "bg-primary/15 text-primary border-primary/30",
+  Beginner: "bg-success/15 text-success border-success/30",
   Intermediate: "bg-info/15 text-info border-info/30",
   Advanced: "bg-warning/15 text-warning border-warning/30",
   Sparring: "bg-destructive/15 text-destructive border-destructive/30",
@@ -42,7 +46,7 @@ export const levelStyles: Record<string, string> = {
 
 export const statusStyles: Record<SessionStatus, string> = {
   Completed: "status-active",
-  Scheduled: "bg-info/15 text-info",
+  Scheduled: "status-info",
   Cancelled: "status-critical",
 };
 

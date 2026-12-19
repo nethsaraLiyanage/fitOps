@@ -198,7 +198,7 @@ const Members = () => {
             placeholder="Search members, NIC or ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-secondary border-border"
+            className="pl-9 bg-secondary border-input"
           />
         </div>
         <div className="flex gap-2">

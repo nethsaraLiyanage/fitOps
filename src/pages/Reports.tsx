@@ -9,34 +9,14 @@ import {
 } from "recharts";
 import { useIsAdmin } from "@/components/auth/auth-context";
 import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { axisTick, chartGrid, chartSeries } from "@/components/shared/chart-theme";
+import { ChartTooltip } from "@/components/shared/ChartTooltip";
 
 const EXPORTS: { kind: ExportKind; label: string }[] = [
   { kind: "members", label: "Export Members" },
   { kind: "attendance", label: "Export Attendance (last 90 days)" },
   { kind: "equipment", label: "Export Equipment" },
 ];
-
-const axisTick = { fill: "hsl(215, 14%, 50%)", fontSize: 12 };
-
-type ChartTooltipProps = {
-  active?: boolean;
-  label?: string | number;
-  payload?: { name?: string; value?: number | string; color?: string }[];
-};
-
-const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="glass-card px-3 py-2">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        {payload.map((p, i) => (
-          <p key={i} className="text-sm font-semibold" style={{ color: p.color }}>{p.name}: {p.value}</p>
-        ))}
-      </div>
-    );
-  }
-  return null;
-};
 
 const Reports = () => {
   const summaryQuery = useReportsSummaryQuery();
@@ -82,14 +62,14 @@ const Reports = () => {
           <h3 className="text-sm font-medium text-foreground mb-4">Membership Trends</h3>
           <ResponsiveContainer width="100%" height={280}>
             <ComposedChart data={memberTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 13%, 16%)" />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
               <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} />
               <YAxis yAxisId="left" tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
               <YAxis yAxisId="right" orientation="right" tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<ChartTooltip />} />
               <Legend />
-              <Bar yAxisId="left" dataKey="new" name="New Members" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
-              <Line yAxisId="right" type="monotone" dataKey="total" name="Total Members" stroke="hsl(0, 74%, 50%)" strokeWidth={2} dot={{ fill: "hsl(0, 74%, 50%)", r: 3 }} />
+              <Bar yAxisId="left" dataKey="new" name="New Members" fill={chartSeries(2)} radius={[4, 4, 0, 0]} />
+              <Line yAxisId="right" type="monotone" dataKey="total" name="Total Members" stroke={chartSeries(1)} strokeWidth={2} dot={{ fill: chartSeries(1), r: 3 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -98,11 +78,11 @@ const Reports = () => {
           <h3 className="text-sm font-medium text-foreground mb-4">Attendance Trend</h3>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={attendanceTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 13%, 16%)" />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
               <XAxis dataKey="week" tick={axisTick} axisLine={false} tickLine={false} />
               <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Line type="monotone" dataKey="avg" name="Avg Daily" stroke="hsl(217, 91%, 60%)" strokeWidth={2} dot={{ fill: "hsl(217, 91%, 60%)", r: 4 }} />
+              <Tooltip content={<ChartTooltip />} />
+              <Line type="monotone" dataKey="avg" name="Avg Daily" stroke={chartSeries(3)} strokeWidth={2} dot={{ fill: chartSeries(3), r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -118,7 +98,7 @@ const Reports = () => {
                   <Pie data={equipmentByCategory} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={4} dataKey="value">
                     {equipmentByCategory.map((_, i) => <Cell key={i} fill={colorForSlice(i)} />)}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip content={<ChartTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="space-y-3">

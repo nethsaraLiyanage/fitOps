@@ -14,24 +14,8 @@ import {
 } from "recharts";
 import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 import { useAuth } from "@/components/auth/auth-context";
-
-type ChartTooltipProps = {
-  active?: boolean;
-  label?: string | number;
-  payload?: { value?: number | string }[];
-};
-
-const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="glass-card px-3 py-2">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-semibold text-foreground">{payload[0].value}</p>
-      </div>
-    );
-  }
-  return null;
-};
+import { axisTick, chartGrid, chartSeries } from "@/components/shared/chart-theme";
+import { ChartTooltip } from "@/components/shared/ChartTooltip";
 
 const Index = () => {
   const { user } = useAuth();
@@ -119,7 +103,7 @@ const Index = () => {
             change={lowInventoryCount > 0 ? "Items need restocking" : "All stocked"}
             changeType={lowInventoryCount > 0 ? "negative" : "positive"}
             icon={Package}
-            iconColor={lowInventoryCount > 0 ? "bg-destructive/10" : undefined}
+            iconColor={lowInventoryCount > 0 ? "bg-warning/10" : undefined}
           />
         </div>
 
@@ -129,11 +113,11 @@ const Index = () => {
             <h3 className="text-sm font-medium text-foreground mb-4">Membership Growth</h3>
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={membershipData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 13%, 16%)" />
-                <XAxis dataKey="month" tick={{ fill: "hsl(215, 14%, 50%)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "hsl(215, 14%, 50%)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Line type="monotone" dataKey="total" stroke="hsl(0, 74%, 50%)" strokeWidth={2} dot={{ fill: "hsl(0, 74%, 50%)", r: 4 }} activeDot={{ r: 6 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
+                <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} />
+                <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                <Tooltip content={<ChartTooltip />} />
+                <Line type="monotone" dataKey="total" name="Members" stroke={chartSeries(1)} strokeWidth={2} dot={{ fill: chartSeries(1), r: 4 }} activeDot={{ r: 6 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -142,11 +126,11 @@ const Index = () => {
             <h3 className="text-sm font-medium text-foreground mb-4">Average Daily Attendance</h3>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={attendanceData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 13%, 16%)" />
-                <XAxis dataKey="day" tick={{ fill: "hsl(215, 14%, 50%)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "hsl(215, 14%, 50%)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="checkins" fill="hsl(217, 91%, 60%)" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
+                <XAxis dataKey="day" tick={axisTick} axisLine={false} tickLine={false} />
+                <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                <Tooltip content={<ChartTooltip />} />
+                <Bar dataKey="checkins" name="Check-ins" fill={chartSeries(2)} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

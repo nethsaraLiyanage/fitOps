@@ -69,16 +69,20 @@ export function busiestCount(rows: HeatmapRow[]): number {
   return rows.reduce((max, row) => Math.max(max, ...row.counts), 0);
 }
 
-/** Shades relative to the busiest bucket, so the scale adapts to however busy the gym actually is. */
+/**
+ * Shades relative to the busiest bucket, so the scale adapts to however busy the gym actually is. Background and
+ * text together: the darkest cells switch to the heat foreground so their counts stay readable. Uses the heat
+ * token, not brand red, which read as an alarm.
+ */
 export function heatColor(count: number, busiest: number): string {
-  if (count === 0 || busiest === 0) return "bg-secondary";
+  if (count === 0 || busiest === 0) return "bg-secondary text-muted-foreground";
 
   const ratio = count / busiest;
-  if (ratio <= 0.2) return "bg-primary/20";
-  if (ratio <= 0.4) return "bg-primary/40";
-  if (ratio <= 0.6) return "bg-primary/60";
-  if (ratio <= 0.8) return "bg-primary/80";
-  return "bg-primary";
+  if (ratio <= 0.2) return "bg-heat/20 text-foreground";
+  if (ratio <= 0.4) return "bg-heat/40 text-foreground";
+  if (ratio <= 0.6) return "bg-heat/60 text-heat-foreground";
+  if (ratio <= 0.8) return "bg-heat/80 text-heat-foreground";
+  return "bg-heat text-heat-foreground";
 }
 
-export const HEAT_LEGEND = ["bg-secondary", "bg-primary/20", "bg-primary/40", "bg-primary/60", "bg-primary/80", "bg-primary"];
+export const HEAT_LEGEND = ["bg-secondary", "bg-heat/20", "bg-heat/40", "bg-heat/60", "bg-heat/80", "bg-heat"];

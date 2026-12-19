@@ -71,7 +71,7 @@ export function EditMemberDialog({ member, open, onOpenChange, onSubmit }: EditM
                     <FormItem>
                       <FormLabel>{f.label}</FormLabel>
                       <FormControl>
-                        <Input type={f.type} {...field} className={`bg-secondary border-border h-10 ${f.mono ? "font-mono" : ""}`} />
+                        <Input type={f.type} {...field} className={`bg-secondary border-input h-10 ${f.mono ? "font-mono" : ""}`} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -86,7 +86,7 @@ export function EditMemberDialog({ member, open, onOpenChange, onSubmit }: EditM
                     <FormLabel>Plan</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border h-10">
+                        <SelectTrigger className="bg-secondary border-input h-10">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>

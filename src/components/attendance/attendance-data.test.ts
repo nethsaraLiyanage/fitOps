@@ -81,13 +81,13 @@ describe("heatColor", () => {
     const busiest = busiestCount(rows);
 
     expect(busiest).toBe(20);
-    expect(heatColor(0, busiest)).toBe("bg-secondary");
-    expect(heatColor(2, busiest)).toBe("bg-primary/20");
-    expect(heatColor(20, busiest)).toBe("bg-primary");
+    expect(heatColor(0, busiest)).toBe("bg-secondary text-muted-foreground");
+    expect(heatColor(2, busiest)).toBe("bg-heat/20 text-foreground");
+    expect(heatColor(20, busiest)).toBe("bg-heat text-heat-foreground");
   });
 
   it("stays neutral when nothing has been recorded", () => {
-    expect(heatColor(0, 0)).toBe("bg-secondary");
+    expect(heatColor(0, 0)).toBe("bg-secondary text-muted-foreground");
     expect(busiestCount([])).toBe(0);
   });
 });

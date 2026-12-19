@@ -11,7 +11,10 @@ type Status =
   | "working"
   | "paid"
   | "pending"
-  | "overdue";
+  | "overdue"
+  | "scheduled"
+  | "completed"
+  | "cancelled";
 
 const statusConfig: Record<Status, { label: string; className: string }> = {
   active: { label: "Active", className: "status-active" },
@@ -25,6 +28,9 @@ const statusConfig: Record<Status, { label: string; className: string }> = {
   paid: { label: "Paid", className: "status-active" },
   pending: { label: "Pending", className: "status-warning" },
   overdue: { label: "Overdue", className: "status-critical" },
+  scheduled: { label: "Scheduled", className: "status-info" },
+  completed: { label: "Completed", className: "status-active" },
+  cancelled: { label: "Cancelled", className: "status-critical" },
 };
 
 /** An unrecognised status (say, a new one added server-side) renders as itself rather than crashing the page. */

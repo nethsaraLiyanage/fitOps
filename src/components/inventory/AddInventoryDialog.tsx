@@ -69,7 +69,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                   <FormItem className="sm:col-span-2">
                     <FormLabel>Item Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Protein Powder (Whey)" {...field} className="bg-secondary border-border" />
+                      <Input placeholder="Protein Powder (Whey)" {...field} className="bg-secondary border-input" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -83,7 +83,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                     <FormLabel>Category</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border">
+                        <SelectTrigger className="bg-secondary border-input">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -106,7 +106,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                   <FormItem>
                     <FormLabel>Supplier</FormLabel>
                     <FormControl>
-                      <Input placeholder="FitGear Ltd." {...field} className="bg-secondary border-border" />
+                      <Input placeholder="FitGear Ltd." {...field} className="bg-secondary border-input" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -119,7 +119,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                   <FormItem>
                     <FormLabel>Current Stock</FormLabel>
                     <FormControl>
-                      <Input type="number" min={0} {...field} className="bg-secondary border-border" />
+                      <Input type="number" min={0} {...field} className="bg-secondary border-input" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -132,7 +132,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                   <FormItem>
                     <FormLabel>Minimum Stock</FormLabel>
                     <FormControl>
-                      <Input type="number" min={0} {...field} className="bg-secondary border-border" />
+                      <Input type="number" min={0} {...field} className="bg-secondary border-input" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

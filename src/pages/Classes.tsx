@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { KpiCard } from "@/components/shared/KpiCard";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { AddClassDialog, ClassFormValues, DAYS } from "@/components/classes/AddClassDialog";
 import { CompleteSessionDialog, CompleteSessionValues } from "@/components/classes/CompleteSessionDialog";
@@ -89,18 +90,8 @@ const Classes = () => {
     {
       key: "status",
       label: "Status",
-      render: (r) => (
-        <span
-          className={cn(
-            "inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium",
-            r.status === "Completed" && "status-active",
-            r.status === "Scheduled" && "bg-info/15 text-info",
-            r.status === "Cancelled" && "status-critical"
-          )}
-        >
-          {r.status}
-        </span>
-      ),
+      // The shared badge, so session states look like every other status in the app.
+      render: (r) => <StatusBadge status={r.status.toLowerCase()} />,
     },
     {
       key: "actions",

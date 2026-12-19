@@ -173,7 +173,7 @@ const Attendance = () => {
                         {row.counts.map((count, day) => (
                           <div
                             key={day}
-                            className={`h-8 rounded-sm ${heatColor(count, busiest)} flex items-center justify-center text-xs font-medium text-foreground`}
+                            className={`h-8 rounded-sm ${heatColor(count, busiest)} flex items-center justify-center text-xs font-medium`}
                             title={`${count} check-ins`}
                           >
                             {count > 0 && count}

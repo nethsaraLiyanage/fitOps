@@ -40,7 +40,7 @@ export function CheckInCombobox({ value, onChange, disabled }: CheckInComboboxPr
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
-          className="flex-1 justify-between bg-secondary border-border font-normal"
+          className="flex-1 justify-between bg-secondary border-input font-normal"
         >
           <span className={value ? "text-foreground" : "text-muted-foreground"}>
             {value ? `${value.name} · ${value.membershipId}` : "Search member by name or ID..."}

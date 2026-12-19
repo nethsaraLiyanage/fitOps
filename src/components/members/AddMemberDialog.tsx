@@ -84,7 +84,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Jane Doe" {...field} className="bg-secondary border-border h-11" />
+                      <Input placeholder="Jane Doe" {...field} className="bg-secondary border-input h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -97,7 +97,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem>
                     <FormLabel>NIC</FormLabel>
                     <FormControl>
-                      <Input placeholder="200012345678" {...field} className="bg-secondary border-border font-mono h-11" />
+                      <Input placeholder="200012345678" {...field} className="bg-secondary border-input font-mono h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -110,7 +110,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="jane@example.com" {...field} className="bg-secondary border-border h-11" />
+                      <Input type="email" placeholder="jane@example.com" {...field} className="bg-secondary border-input h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -123,7 +123,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem>
                     <FormLabel>Phone</FormLabel>
                     <FormControl>
-                      <Input placeholder="+1 555-0100" {...field} className="bg-secondary border-border h-11" />
+                      <Input placeholder="+1 555-0100" {...field} className="bg-secondary border-input h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -137,7 +137,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                     <FormLabel>Plan</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border h-11">
+                        <SelectTrigger className="bg-secondary border-input h-11">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -158,7 +158,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                     <FormLabel>Payment Method</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border h-11">
+                        <SelectTrigger className="bg-secondary border-input h-11">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -182,7 +182,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                     <FormLabel>Status</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border h-11">
+                        <SelectTrigger className="bg-secondary border-input h-11">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -202,7 +202,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem className="sm:col-span-2">
                     <FormLabel>Join Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} className="bg-secondary border-border h-11" />
+                      <Input type="date" {...field} className="bg-secondary border-input h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

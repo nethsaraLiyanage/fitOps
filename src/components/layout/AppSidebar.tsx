@@ -54,7 +54,7 @@ export function AppSidebar() {
                       to={item.url}
                       end={item.url === "/"}
                       className="gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      activeClassName="bg-sidebar-accent text-primary font-medium"
+                      activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-[inset_3px_0_0_hsl(var(--sidebar-primary))]"
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
                       {!collapsed && <span>{item.title}</span>}

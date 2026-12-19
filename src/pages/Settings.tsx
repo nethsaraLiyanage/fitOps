@@ -28,7 +28,8 @@ import { toast } from "sonner";
 import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 import { useSearchParams } from "react-router-dom";
 
-const inputClass = "bg-secondary border-border";
+// border-input, not border-border: a field's outline must be visible (3:1), a card's divider needn't be.
+const inputClass = "bg-secondary border-input";
 
 const Settings = () => {
   const { user } = useAuth();
@@ -290,7 +291,8 @@ const Settings = () => {
               { icon: Users2, title: "Staff & Trainers", desc: "Role-based access for trainers and staff members" },
               { icon: Lock, title: "Subscription Plans", desc: "Create and manage membership pricing tiers" },
             ].map((item) => (
-              <div key={item.title} className="glass-card p-5 opacity-60">
+              // Dashed outline marks these as unavailable; opacity-60 dropped their text to ~2.3:1.
+              <div key={item.title} className="glass-card p-5 border-dashed shadow-none">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary mb-3">
                   <item.icon className="h-5 w-5 text-muted-foreground" />
                 </div>

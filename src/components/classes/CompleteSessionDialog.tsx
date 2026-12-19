@@ -48,7 +48,7 @@ export function CompleteSessionDialog({ session, onOpenChange, onSubmit, pending
                 <FormItem>
                   <FormLabel>Attended (of {session?.capacity})</FormLabel>
                   <FormControl>
-                    <Input type="number" min={0} {...field} className="bg-secondary border-border" />
+                    <Input type="number" min={0} {...field} className="bg-secondary border-input" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -61,7 +61,7 @@ export function CompleteSessionDialog({ session, onOpenChange, onSubmit, pending
                 <FormItem>
                   <FormLabel>Rounds</FormLabel>
                   <FormControl>
-                    <Input type="number" min={0} {...field} className="bg-secondary border-border" />
+                    <Input type="number" min={0} {...field} className="bg-secondary border-input" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
