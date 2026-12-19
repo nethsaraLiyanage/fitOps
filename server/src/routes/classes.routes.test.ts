@@ -75,25 +75,29 @@ describe("classes routes", () => {
     expect(res.status).toBe(201);
   });
 
-  it("only auto-logs today's session when the new class's day matches today", async () => {
+  it("generates today's session for every class that recurs today, once", async () => {
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
     const today = DAYS[new Date().getDay()];
     const otherDay = DAYS[(new Date().getDay() + 1) % 7];
 
     await request(app).post("/api/classes").set(auth()).send({ ...basePayload, day: today });
-    const todaySessions = await ClassSession.find({});
-    expect(todaySessions).toHaveLength(1);
-    expect(todaySessions[0].discipline).toBe("Kung Fu");
-
     await request(app)
       .post("/api/classes")
       .set(auth())
       .send({ ...basePayload, title: "Another Day Class", day: otherDay, startTime: "20:00" });
-    const allSessions = await ClassSession.find({});
-    expect(allSessions).toHaveLength(1); // no new session logged for the class on a different day
+
+    // Listing twice (or concurrently) must not duplicate it.
+    await Promise.all([
+      request(app).get("/api/classes/sessions").set(auth()),
+      request(app).get("/api/classes/sessions").set(auth()),
+    ]);
+    const res = await request(app).get("/api/classes/sessions").set(auth());
+
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0]).toMatchObject({ discipline: "Kung Fu", status: "Scheduled" });
   });
 
-  it("completes a session, defaulting attended to 80% capacity and rounds to 10", async () => {
+  it("completes a session with the head count it's given, once", async () => {
     const created = await ClassSession.create({
       classId: null,
       date: "2026-08-29",
@@ -105,10 +109,36 @@ describe("classes routes", () => {
       rounds: 0,
       status: "Scheduled",
     });
+    const complete = (body: object) => request(app).patch(`/api/classes/sessions/${created._id}/complete`).set(auth()).send(body);
 
-    const res = await request(app).patch(`/api/classes/sessions/${created._id}/complete`).set(auth());
+    expect((await complete({})).status).toBe(400);
+
+    const res = await complete({ attended: 12, rounds: 8 });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ status: "Completed", attended: 16, rounds: 10 });
+    expect(res.body).toMatchObject({ status: "Completed", attended: 12, rounds: 8 });
+
+    expect((await complete({ attended: 3 })).status).toBe(409);
+  });
+
+  it("rejects a start time that isn't 24-hour HH:MM", async () => {
+    for (const startTime of ["abc", "9:00", "25:00"]) {
+      const res = await request(app).post("/api/classes").set(auth()).send({ ...basePayload, startTime });
+      expect(res.status, startTime).toBe(400);
+    }
+  });
+
+  it("lists classes Monday first, then by start time", async () => {
+    for (const [day, startTime] of [["Fri", "07:00"], ["Mon", "18:00"], ["Mon", "06:00"], ["Sun", "09:00"]]) {
+      await request(app).post("/api/classes").set(auth()).send({ ...basePayload, day, startTime, ring: `${day}-${startTime}` });
+    }
+
+    const res = await request(app).get("/api/classes").set(auth());
+    expect(res.body.map((c: { day: string; startTime: string }) => `${c.day} ${c.startTime}`)).toEqual([
+      "Mon 06:00",
+      "Mon 18:00",
+      "Fri 07:00",
+      "Sun 09:00",
+    ]);
   });
 
   it("GET /sessions lists sessions with their discipline", async () => {

@@ -16,5 +16,12 @@ const classSessionSchema = new Schema(
   { timestamps: true },
 );
 
+classSessionSchema.index({ date: -1 });
+// One session per recurring class per day, so generating today's sessions twice (or concurrently) is harmless.
+classSessionSchema.index(
+  { classId: 1, date: 1 },
+  { unique: true, partialFilterExpression: { classId: { $type: "objectId" } } },
+);
+
 export type ClassSessionDoc = InferSchemaType<typeof classSessionSchema>;
 export const ClassSession = model("ClassSession", classSessionSchema);

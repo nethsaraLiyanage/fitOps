@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { KpiCard } from "@/components/shared/KpiCard";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { AddClassDialog, ClassFormValues, DAYS } from "@/components/classes/AddClassDialog";
+import { CompleteSessionDialog, CompleteSessionValues } from "@/components/classes/CompleteSessionDialog";
 import { useAddClass, useClassesQuery, useCompleteSession, useSessionsQuery } from "@/components/classes/use-classes";
 import { ClassSession, TrainingClass, fmt, levelStyles } from "@/components/classes/class-data";
 import { ApiError } from "@/lib/api-client";
@@ -14,7 +15,18 @@ import { Plus, Activity, CalendarClock, Users, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-const HOURS = ["06:00", "07:00", "08:00", "09:00", "10:00", "17:00", "18:00", "19:00", "20:00"];
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Every hour from the earliest class to the latest, widened to at least 06:00–20:00. A fixed list hid any class
+ * starting 11:00–16:00 or after 20:00.
+ */
+const gridHours = (classes: TrainingClass[]) => {
+  const starts = classes.map((c) => Number(c.startTime.slice(0, 2))).filter((h) => !Number.isNaN(h));
+  const first = Math.min(6, ...starts);
+  const last = Math.max(20, ...starts);
+  return Array.from({ length: last - first + 1 }, (_, i) => `${pad(first + i)}:00`);
+};
 
 const Classes = () => {
   const { data: classes = [] } = useClassesQuery();
@@ -22,6 +34,8 @@ const Classes = () => {
   const addClass = useAddClass();
   const completeSessionMutation = useCompleteSession();
   const [open, setOpen] = useState(false);
+  const [completing, setCompleting] = useState<ClassSession | null>(null);
+  const hours = useMemo(() => gridHours(classes), [classes]);
 
   const weeklyHours = useMemo(
     () => (classes.reduce((s, c) => s + c.durationMin, 0) / 60).toFixed(1),
@@ -51,11 +65,18 @@ const Classes = () => {
     });
   };
 
-  const handleComplete = (id: string) => {
-    completeSessionMutation.mutate(id, {
-      onSuccess: () => toast.success("Session marked as completed"),
-      onError: () => toast.error("Could not mark the session complete."),
-    });
+  const handleComplete = (values: CompleteSessionValues) => {
+    if (!completing) return;
+    completeSessionMutation.mutate(
+      { id: completing.id, ...values },
+      {
+        onSuccess: () => {
+          toast.success("Session marked as completed");
+          setCompleting(null);
+        },
+        onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not mark the session complete."),
+      },
+    );
   };
 
   const sessionCols: Column<ClassSession>[] = [
@@ -86,7 +107,7 @@ const Classes = () => {
       label: "",
       render: (r) =>
         r.status === "Scheduled" ? (
-          <Button size="sm" variant="outline" onClick={() => handleComplete(r.id)}>
+          <Button size="sm" variant="outline" onClick={() => setCompleting(r)}>
             Mark complete
           </Button>
         ) : null,
@@ -125,21 +146,22 @@ const Classes = () => {
                     {d}
                   </div>
                 ))}
-                {HOURS.map((hour) => (
+                {hours.map((hour) => (
                   <div key={hour} className="contents">
                     <div className="text-xs text-muted-foreground py-3">{fmt(hour)}</div>
                     {DAYS.map((day) => {
-                      const block = classes.find((c) => c.day === day && c.startTime.slice(0, 2) === hour.slice(0, 2));
+                      // Every class starting in this hour, so two rings running at once both show.
+                      const blocks = classes.filter((c) => c.day === day && c.startTime.slice(0, 2) === hour.slice(0, 2));
                       return (
-                        <div key={`${day}-${hour}`} className="min-h-[56px] rounded-md border border-border/60 bg-secondary/30 p-1">
-                          {block && (
-                            <div className={cn("h-full rounded-md border px-2 py-1", levelStyles[block.level])}>
+                        <div key={`${day}-${hour}`} className="min-h-[56px] rounded-md border border-border/60 bg-secondary/30 p-1 space-y-1">
+                          {blocks.map((block) => (
+                            <div key={block.id} className={cn("rounded-md border px-2 py-1", levelStyles[block.level])}>
                               <p className="text-xs font-semibold truncate">{block.title}</p>
                               <p className="text-[10px] opacity-80 truncate">{block.discipline}</p>
-                              <p className="text-[10px] opacity-80 truncate">{block.coach} · {block.durationMin}m</p>
+                              <p className="text-[10px] opacity-80 truncate">{block.coach} · {fmt(block.startTime)} · {block.durationMin}m</p>
                               <p className="text-[10px] opacity-70 truncate">{block.ring}</p>
                             </div>
-                          )}
+                          ))}
                         </div>
                       );
                     })}
@@ -182,6 +204,12 @@ const Classes = () => {
       </Tabs>
 
       <AddClassDialog open={open} onOpenChange={setOpen} onSubmit={handleAdd} />
+      <CompleteSessionDialog
+        session={completing}
+        onOpenChange={(isOpen) => !isOpen && setCompleting(null)}
+        onSubmit={handleComplete}
+        pending={completeSessionMutation.isPending}
+      />
     </DashboardLayout>
   );
 };

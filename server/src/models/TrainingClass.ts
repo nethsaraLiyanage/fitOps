@@ -33,5 +33,7 @@ const trainingClassSchema = new Schema(
   { timestamps: true },
 );
 
+trainingClassSchema.index({ day: 1 });
+
 export type TrainingClassDoc = InferSchemaType<typeof trainingClassSchema>;
 export const TrainingClass = model("TrainingClass", trainingClassSchema);

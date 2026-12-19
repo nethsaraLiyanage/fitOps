@@ -14,6 +14,6 @@ export function createClassRequest(values: ClassFormValues) {
   return apiFetch<TrainingClass>("/classes", { method: "POST", body: values });
 }
 
-export function completeSessionRequest(id: string) {
-  return apiFetch<ClassSession>(`/classes/sessions/${id}/complete`, { method: "PATCH" });
+export function completeSessionRequest(id: string, result: { attended: number; rounds: number }) {
+  return apiFetch<ClassSession>(`/classes/sessions/${id}/complete`, { method: "PATCH", body: result });
 }

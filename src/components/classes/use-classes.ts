@@ -24,7 +24,8 @@ export function useAddClass() {
 export function useCompleteSession() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: completeSessionRequest,
+    mutationFn: ({ id, attended, rounds }: { id: string; attended: number; rounds: number }) =>
+      completeSessionRequest(id, { attended, rounds }),
     onSuccess: (session) => {
       queryClient.setQueryData<ClassSession[]>(["classes", "sessions"], (prev) =>
         prev?.map((s) => (s.id === session.id ? session : s)),
