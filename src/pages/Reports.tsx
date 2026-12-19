@@ -12,7 +12,7 @@ import { useIsAdmin } from "@/components/auth/auth-context";
 
 const EXPORTS: { kind: ExportKind; label: string }[] = [
   { kind: "members", label: "Export Members" },
-  { kind: "attendance", label: "Export Attendance" },
+  { kind: "attendance", label: "Export Attendance (last 90 days)" },
   { kind: "equipment", label: "Export Equipment" },
 ];
 

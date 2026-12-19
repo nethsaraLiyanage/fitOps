@@ -1,6 +1,7 @@
 import { stringify } from "csv-stringify/sync";
 import { AttendanceRecord, Equipment, Member } from "../models/index.js";
 import { GYM_TIMEZONE, daysAgo, mondayFirstWeekday, toDayKey } from "../utils/time.js";
+import { PaymentMethod, billingPeriods, feeFor } from "./planFees.service.js";
 
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -140,6 +141,20 @@ export const neutralizeFormula = (value: string) => (/^[=+\-@\t\r]/.test(value) 
 
 const clock = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 
+/**
+ * What the member owes across their current billing periods, counting a period with no payment record at the
+ * plan fee, exactly as the members page shows it. Summing only stored records counted an untouched month as
+ * nothing owed, and summing all history disagreed with the three months the page shows.
+ */
+function outstandingFor(member: { plan: string; paymentMethod: string; joined: string; payments: { period: string; status: string; amount: number }[] }) {
+  const method = member.paymentMethod as PaymentMethod;
+  return billingPeriods({ paymentMethod: method, joined: member.joined }).reduce((sum, period) => {
+    const payment = member.payments.find((p) => p.period === period);
+    if (payment?.status === "paid") return sum;
+    return sum + (payment?.amount ?? feeFor(member.plan, method));
+  }, 0);
+}
+
 export async function membersCsv(): Promise<string> {
   const members = await Member.find().sort({ membershipId: 1 });
 
@@ -154,7 +169,7 @@ export async function membersCsv(): Promise<string> {
       plan: member.plan,
       paymentMethod: member.paymentMethod,
       joined: member.joined,
-      outstanding: member.payments.filter((p) => p.status !== "paid").reduce((sum, p) => sum + p.amount, 0),
+      outstanding: outstandingFor(member),
     })),
     {
       header: true,

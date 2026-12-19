@@ -14,6 +14,8 @@ export type PayingMember = {
   plan: string;
   paymentMethod: PaymentMethod;
   payments: Payment[];
+  /** YYYY-MM-DD. Months before it aren't billed, so they aren't shown as owed. */
+  joined?: string;
 };
 
 /** The plan fee table, as served by GET /api/members/plan-fees. */
@@ -53,13 +55,16 @@ export const formatAmount = (amount: number) => `Rs ${amount.toLocaleString()}`;
 
 /**
  * The payment rows to show for a member: the past three months for monthly
- * plans, the current year for annual ones. Periods with no record yet show up
- * as unpaid placeholders so they can still be updated and verified.
+ * plans (not reaching back before they joined), the current year for annual
+ * ones. Periods with no record yet show up as unpaid placeholders so they can
+ * still be updated and verified. Mirrors billingPeriods() on the server, which
+ * the CSV's Outstanding column uses.
  */
 export function visiblePayments(member: PayingMember, planFees: PlanFees, from = new Date()): Payment[] {
+  const joinedMonth = member.joined?.slice(0, 7) ?? "";
   const periods =
     member.paymentMethod === "Monthly"
-      ? recentMonths(MONTHLY_HISTORY_LENGTH, from)
+      ? recentMonths(MONTHLY_HISTORY_LENGTH, from).filter((period, i) => i === 0 || period >= joinedMonth)
       : [currentPeriod(member.paymentMethod, from)];
 
   return periods.map(
