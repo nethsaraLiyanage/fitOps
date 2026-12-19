@@ -13,6 +13,8 @@ import { activityStyle, relativeTime } from "@/components/activity/activity-data
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { useAuth } from "@/components/auth/auth-context";
 
 type ChartTooltipProps = {
   active?: boolean;
@@ -33,12 +35,19 @@ const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
 };
 
 const Index = () => {
-  const { data: members = [] } = useMembersQuery();
-  const { data: planFees } = usePlanFeesQuery();
-  const { data: equipment = [] } = useEquipmentQuery();
-  const { data: inventory = [] } = useInventoryQuery();
-  const { data: summary } = useReportsSummaryQuery();
-  const { data: activity = [] } = useActivityQuery();
+  const { user } = useAuth();
+  const membersQuery = useMembersQuery();
+  const { data: members = [] } = membersQuery;
+  const planFeesQuery = usePlanFeesQuery();
+  const { data: planFees } = planFeesQuery;
+  const equipmentQuery = useEquipmentQuery();
+  const { data: equipment = [] } = equipmentQuery;
+  const inventoryQuery = useInventoryQuery();
+  const { data: inventory = [] } = inventoryQuery;
+  const summaryQuery = useReportsSummaryQuery();
+  const { data: summary } = summaryQuery;
+  const activityQuery = useActivityQuery();
+  const { data: activity = [] } = activityQuery;
   const unverified = planFees ? unverifiedThisMonth(members, planFees) : [];
 
   const workingEquipment = equipment.filter((e) => e.status === "working").length;
@@ -57,12 +66,17 @@ const Index = () => {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">Welcome back, Admin. Here's your gym overview.</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Welcome back{user ? `, ${user.name.split(" ")[0]}` : ""}. Here's your gym overview.
+          </p>
         </div>
+
+        <QueryErrorBanner queries={[membersQuery, planFeesQuery, equipmentQuery, inventoryQuery, summaryQuery, activityQuery]} />
 
         {/* KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           <KpiCard
+            loading={membersQuery.isPending}
             title="Total Members"
             value={members.length}
             change={joinedThisMonth > 0 ? `+${joinedThisMonth} joined this month` : "No new signups this month"}
@@ -70,6 +84,7 @@ const Index = () => {
             icon={Users}
           />
           <KpiCard
+            loading={membersQuery.isPending}
             title="Active Members"
             value={activeMembers}
             change={`${activeRate}% active rate`}
@@ -77,6 +92,7 @@ const Index = () => {
             icon={UserCheck}
           />
           <KpiCard
+            loading={membersQuery.isPending || planFeesQuery.isPending}
             title="Unverified Payments"
             value={unverified.length}
             change={
@@ -89,6 +105,7 @@ const Index = () => {
             iconColor={unverified.length ? "bg-warning/10" : undefined}
           />
           <KpiCard
+            loading={equipmentQuery.isPending}
             title="Equipment Status"
             value={`${workingEquipment}/${equipment.length}`}
             change={equipmentNeedingAttention > 0 ? `${equipmentNeedingAttention} needs attention` : "All working"}
@@ -97,6 +114,7 @@ const Index = () => {
             iconColor={equipmentNeedingAttention > 0 ? "bg-warning/10" : undefined}
           />
           <KpiCard
+            loading={inventoryQuery.isPending}
             title="Low Inventory"
             value={lowInventoryCount}
             change={lowInventoryCount > 0 ? "Items need restocking" : "All stocked"}

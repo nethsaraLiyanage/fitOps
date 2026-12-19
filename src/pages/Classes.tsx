@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Activity, CalendarClock, Users, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -29,8 +30,10 @@ const gridHours = (classes: TrainingClass[]) => {
 };
 
 const Classes = () => {
-  const { data: classes = [] } = useClassesQuery();
-  const { data: sessions = [] } = useSessionsQuery();
+  const classesQuery = useClassesQuery();
+  const { data: classes = [] } = classesQuery;
+  const sessionsQuery = useSessionsQuery();
+  const { data: sessions = [] } = sessionsQuery;
   const addClass = useAddClass();
   const completeSessionMutation = useCompleteSession();
   const [open, setOpen] = useState(false);
@@ -119,12 +122,13 @@ const Classes = () => {
         description="Session tracking, time blocking and coach scheduling across every discipline"
         action={{ label: "Schedule Class", icon: Plus, onClick: () => setOpen(true) }}
       />
+      <QueryErrorBanner queries={[classesQuery, sessionsQuery]} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <KpiCard title="Weekly Classes" value={classes.length} change={`${weeklyHours}h of mat time`} changeType="neutral" icon={Activity} />
-        <KpiCard title="Booked Spots" value={`${totalBooked}/${totalCapacity}`} change={`${fillRate}% fill rate`} changeType={fillRate >= 75 ? "positive" : "neutral"} icon={Users} iconColor="bg-info/10" />
-        <KpiCard title="Sessions Logged" value={sessions.filter((s) => s.status === "Completed").length} change="This week" changeType="positive" icon={CalendarClock} />
-        <KpiCard title="Avg Session" value={classes.length ? `${Math.round(classes.reduce((s, c) => s + c.durationMin, 0) / classes.length)}m` : "0m"} change="Per class block" changeType="neutral" icon={Timer} iconColor="bg-warning/10" />
+        <KpiCard loading={classesQuery.isPending} title="Weekly Classes" value={classes.length} change={`${weeklyHours}h of mat time`} changeType="neutral" icon={Activity} />
+        <KpiCard loading={classesQuery.isPending} title="Booked Spots" value={`${totalBooked}/${totalCapacity}`} change={`${fillRate}% fill rate`} changeType={fillRate >= 75 ? "positive" : "neutral"} icon={Users} iconColor="bg-info/10" />
+        <KpiCard loading={sessionsQuery.isPending} title="Sessions Logged" value={sessions.filter((s) => s.status === "Completed").length} change="This week" changeType="positive" icon={CalendarClock} />
+        <KpiCard loading={classesQuery.isPending} title="Avg Session" value={classes.length ? `${Math.round(classes.reduce((s, c) => s + c.durationMin, 0) / classes.length)}m` : "0m"} change="Per class block" changeType="neutral" icon={Timer} iconColor="bg-warning/10" />
       </div>
 
       <Tabs defaultValue="schedule">
@@ -171,7 +175,7 @@ const Classes = () => {
         </TabsContent>
 
         <TabsContent value="sessions">
-          <DataTable columns={sessionCols} data={sessions} />
+          <DataTable columns={sessionCols} data={sessions} loading={sessionsQuery.isPending} emptyMessage="No sessions logged yet." />
         </TabsContent>
 
         <TabsContent value="classes">

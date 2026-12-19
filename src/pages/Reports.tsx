@@ -9,6 +9,7 @@ import {
   LineChart, Line, ComposedChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { useIsAdmin } from "@/components/auth/auth-context";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 
 const EXPORTS: { kind: ExportKind; label: string }[] = [
   { kind: "members", label: "Export Members" },
@@ -39,7 +40,8 @@ const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
 };
 
 const Reports = () => {
-  const { data: summary, isLoading } = useReportsSummaryQuery();
+  const summaryQuery = useReportsSummaryQuery();
+  const { data: summary, isLoading } = summaryQuery;
   const exportReport = useExportReport();
   const isAdmin = useIsAdmin();
 
@@ -57,6 +59,7 @@ const Reports = () => {
   return (
     <DashboardLayout>
       <PageHeader title="Reports & Analytics" description="Insights into gym performance" />
+      <QueryErrorBanner queries={[summaryQuery]} />
 
       {isAdmin && (
         <div className="flex gap-2 mb-6 flex-wrap">

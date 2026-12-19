@@ -30,10 +30,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 
 const Attendance = () => {
-  const { data: records = [] } = useTodayAttendanceQuery();
-  const { data: heatmapCells = [] } = useAttendanceHeatmapQuery();
+  const recordsQuery = useTodayAttendanceQuery();
+  const { data: records = [] } = recordsQuery;
+  const heatmapCellsQuery = useAttendanceHeatmapQuery();
+  const { data: heatmapCells = [] } = heatmapCellsQuery;
   const checkIn = useCheckIn();
   const checkOut = useCheckOut();
 
@@ -124,6 +127,7 @@ const Attendance = () => {
         title="Attendance"
         description={`${records.length} check-ins today · ${inGym} in the gym now`}
       />
+      <QueryErrorBanner queries={[recordsQuery, heatmapCellsQuery]} />
 
       <Tabs defaultValue="today" className="space-y-4">
         <TabsList className="bg-secondary">
@@ -146,7 +150,7 @@ const Attendance = () => {
             </div>
           </div>
 
-          <DataTable columns={attendanceCols} data={records} />
+          <DataTable columns={attendanceCols} data={records} loading={recordsQuery.isPending} emptyMessage="No check-ins yet today." />
         </TabsContent>
 
         <TabsContent value="heatmap">

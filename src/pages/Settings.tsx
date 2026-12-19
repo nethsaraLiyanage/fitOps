@@ -26,12 +26,14 @@ import {
 } from "@/components/settings/use-settings";
 import { ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 
 const inputClass = "bg-secondary border-border";
 
 const Settings = () => {
   const { user } = useAuth();
-  const { data: gymProfile } = useGymProfileQuery();
+  const gymProfileQuery = useGymProfileQuery();
+  const { data: gymProfile } = gymProfileQuery;
   const updateGymProfile = useUpdateGymProfile();
   const isAdmin = useIsAdmin();
   const updateAccount = useUpdateAccount();
@@ -118,6 +120,7 @@ const Settings = () => {
   return (
     <DashboardLayout>
       <PageHeader title="Settings" description="Manage your gym and account settings" />
+      <QueryErrorBanner queries={[gymProfileQuery]} />
 
       <Tabs defaultValue="gym" className="space-y-6">
         <TabsList className="bg-secondary">

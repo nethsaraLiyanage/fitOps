@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { checkInRequest, checkOutRequest, fetchAttendanceHeatmap, fetchTodayAttendance } from "./attendance-api";
 import { AttendanceRecord } from "./attendance-data";
 
+/** Fingerprint scans arrive on the server without any action here, so poll rather than wait for a refocus. */
+export const LIVE_REFRESH_MS = 30_000;
+
 export function useTodayAttendanceQuery() {
-  return useQuery({ queryKey: ["attendance", "today"], queryFn: fetchTodayAttendance });
+  return useQuery({ queryKey: ["attendance", "today"], queryFn: fetchTodayAttendance, refetchInterval: LIVE_REFRESH_MS });
 }
 
 export function useAttendanceHeatmapQuery() {

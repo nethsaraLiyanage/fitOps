@@ -17,6 +17,7 @@ import { useAddMember, useMembersQuery, usePlanFeesQuery, useUpdatePayment } fro
 import { Payment, PlanFees, currentPayment, formatPeriod } from "@/components/members/payments";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/components/auth/auth-context";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 
 const buildColumns = (planFees: PlanFees | undefined): Column<Member>[] => [
   {
@@ -134,8 +135,10 @@ const MemberProfile = ({
 );
 
 const Members = () => {
-  const { data: members = [] } = useMembersQuery();
-  const { data: planFees } = usePlanFeesQuery();
+  const membersQuery = useMembersQuery();
+  const { data: members = [] } = membersQuery;
+  const planFeesQuery = usePlanFeesQuery();
+  const { data: planFees } = planFeesQuery;
   const addMember = useAddMember();
   const updatePaymentMutation = useUpdatePayment(planFees);
   const isAdmin = useIsAdmin();
@@ -187,6 +190,7 @@ const Members = () => {
         description={`${members.length} total members`}
         action={{ label: "Add Member", icon: UserPlus, onClick: () => setAddOpen(true) }}
       />
+      <QueryErrorBanner queries={[membersQuery, planFeesQuery]} />
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative flex-1 max-w-sm">
@@ -214,7 +218,14 @@ const Members = () => {
       </div>
 
       <Dialog open={!!selectedMember} onOpenChange={closeProfile}>
-        <DataTable columns={columns} data={filtered} onRowClick={(member) => setSelectedMemberId(member.id)} />
+        <DataTable
+          columns={columns}
+          data={filtered}
+          loading={membersQuery.isPending}
+          emptyMessage={members.length ? "No members match your search." : "No members yet."}
+          onRowClick={(member) => setSelectedMemberId(member.id)}
+          rowLabel={(member) => `Open ${member.name}'s profile`}
+        />
         <DialogContent className="bg-card border-border max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-foreground">Member Profile</DialogTitle>

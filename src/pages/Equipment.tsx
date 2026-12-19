@@ -12,6 +12,7 @@ import { AssignTechnicianDialog, AssignTechnicianValues } from "@/components/equ
 import { useAddEquipment, useAddMaintenanceLog, useEquipmentQuery, useUpdateEquipmentStatus } from "@/components/equipment/use-equipment";
 import { Equipment as EquipmentType, EquipmentStatus } from "@/components/equipment/equipment-data";
 import { toast } from "sonner";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 
 const columns: Column<EquipmentType>[] = [
   { key: "name", label: "Equipment", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
@@ -22,7 +23,8 @@ const columns: Column<EquipmentType>[] = [
 ];
 
 const Equipment = () => {
-  const { data: equipment = [] } = useEquipmentQuery();
+  const equipmentQuery = useEquipmentQuery();
+  const { data: equipment = [] } = equipmentQuery;
   const addEquipment = useAddEquipment();
   const updateStatus = useUpdateEquipmentStatus();
   const addMaintenanceLog = useAddMaintenanceLog();
@@ -60,9 +62,17 @@ const Equipment = () => {
         description={`${equipment.length} items tracked`}
         action={{ label: "Add Equipment", icon: Plus, onClick: () => setAddOpen(true) }}
       />
+      <QueryErrorBanner queries={[equipmentQuery]} />
 
       <Dialog open={!!selected} onOpenChange={() => setSelectedId(null)}>
-        <DataTable columns={columns} data={equipment} onRowClick={(row) => setSelectedId(row.id)} />
+        <DataTable
+          columns={columns}
+          data={equipment}
+          loading={equipmentQuery.isPending}
+          emptyMessage="No equipment yet."
+          onRowClick={(row) => setSelectedId(row.id)}
+          rowLabel={(row) => `Open ${row.name}`}
+        />
         <DialogContent className="bg-card border-border max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-foreground">{selected?.name}</DialogTitle>

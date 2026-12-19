@@ -11,6 +11,7 @@ import { StockAdjustmentDialog, StockAdjustmentValues } from "@/components/inven
 import { useAddInventoryItem, useAdjustStock, useInventoryQuery } from "@/components/inventory/use-inventory";
 import { InventoryItem, StockDirection } from "@/components/inventory/inventory-data";
 import { toast } from "sonner";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 
 const columns: Column<InventoryItem>[] = [
   { key: "name", label: "Item", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
@@ -30,7 +31,8 @@ const columns: Column<InventoryItem>[] = [
 ];
 
 const Inventory = () => {
-  const { data: inventory = [] } = useInventoryQuery();
+  const inventoryQuery = useInventoryQuery();
+  const { data: inventory = [] } = inventoryQuery;
   const addItem = useAddInventoryItem();
   const adjustStock = useAdjustStock();
 
@@ -67,9 +69,17 @@ const Inventory = () => {
         description={`${inventory.filter((i) => i.status === "critical" || i.status === "low").length} items need attention`}
         action={{ label: "Add Item", icon: Plus, onClick: () => setAddOpen(true) }}
       />
+      <QueryErrorBanner queries={[inventoryQuery]} />
 
       <Dialog open={!!selected} onOpenChange={() => setSelectedId(null)}>
-        <DataTable columns={columns} data={inventory} onRowClick={(row) => setSelectedId(row.id)} />
+        <DataTable
+          columns={columns}
+          data={inventory}
+          loading={inventoryQuery.isPending}
+          emptyMessage="No inventory items yet."
+          onRowClick={(row) => setSelectedId(row.id)}
+          rowLabel={(row) => `Open ${row.name}`}
+        />
         <DialogContent className="bg-card border-border max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-foreground">{selected?.name}</DialogTitle>
