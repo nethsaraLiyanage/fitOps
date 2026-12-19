@@ -27,8 +27,9 @@ export async function listEquipment() {
   return equipment.map(toClientEquipment);
 }
 
-export async function createEquipment(input: CreateEquipmentInput) {
-  const created = await Equipment.create({ ...input, status: "working", lastMaintenance: todayISO(), maintenanceLogs: [] });
+export async function createEquipment(input: CreateEquipmentInput, actorId?: string) {
+  const created = await Equipment.create({ ...input, status: "working", lastMaintenance: null, maintenanceLogs: [] });
+  await logActivity("equipment.added", `${created.name} added to equipment`, actorId);
   return toClientEquipment(created);
 }
 

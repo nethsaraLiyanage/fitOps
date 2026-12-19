@@ -32,8 +32,11 @@ export async function listInventory() {
   return items.map(toClientItem);
 }
 
-export async function createInventoryItem(input: CreateInventoryItemInput) {
-  const created = await InventoryItem.create({ ...input, movements: [] });
+export async function createInventoryItem(input: CreateInventoryItemInput, actorId?: string) {
+  // The opening stock is recorded as a movement, so the history adds up to the current count.
+  const movements = input.stock > 0 ? [{ date: todayISO(), direction: "add", quantity: input.stock, note: "Opening stock" }] : [];
+  const created = await InventoryItem.create({ ...input, movements });
+  await logActivity("inventory.item_added", `${created.name} added to inventory (${created.stock} in stock)`, actorId);
   return toClientItem(created);
 }
 

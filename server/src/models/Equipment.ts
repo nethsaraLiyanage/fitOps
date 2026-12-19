@@ -14,7 +14,8 @@ const equipmentSchema = new Schema(
     name: { type: String, required: true },
     category: { type: String, required: true },
     condition: { type: String, required: true },
-    lastMaintenance: { type: String, required: true },
+    /** Null until the first maintenance entry; a new machine hasn't been serviced. */
+    lastMaintenance: { type: String, default: null },
     status: { type: String, enum: ["working", "maintenance", "broken"], required: true, default: "working" },
     technician: { type: String, default: null },
     maintenanceLogs: { type: [maintenanceLogSchema], default: [] },

@@ -3,6 +3,7 @@ import { isValidObjectId } from "mongoose";
 import { Device, DevicePunch, Member } from "../models/index.js";
 import { CreateDeviceInput, UpdateDeviceInput } from "../schemas/device.schema.js";
 import { ApiError } from "../utils/ApiError.js";
+import { logActivity } from "./activity.service.js";
 
 const KEY_PREFIX = "fod_";
 
@@ -38,30 +39,34 @@ export async function listDevices() {
 }
 
 /** The plaintext key is only ever returned here and from rotateKey — it can't be recovered later. */
-export async function createDevice(input: CreateDeviceInput) {
+export async function createDevice(input: CreateDeviceInput, actorId?: string) {
   if (await Device.exists({ serial: input.serial })) {
     throw ApiError.conflict(`A device with serial ${input.serial} is already registered.`);
   }
 
   const { key, ...stored } = issueKey();
   const device = await Device.create({ ...input, ...stored });
+  await logActivity("device.registered", `Fingerprint device ${device.name} (${device.serial}) registered`, actorId);
   return { ...toClientDevice(device), apiKey: key };
 }
 
-export async function rotateKey(id: string) {
+export async function rotateKey(id: string, actorId?: string) {
   const device = await findDevice(id);
   const { key, keyHash, keyPrefix } = issueKey();
   device.keyHash = keyHash;
   device.keyPrefix = keyPrefix;
   await device.save();
+  await logActivity("device.key_rotated", `Key rotated for fingerprint device ${device.name}`, actorId);
   return { ...toClientDevice(device), apiKey: key };
 }
 
-export async function updateDevice(id: string, patch: UpdateDeviceInput) {
+export async function updateDevice(id: string, patch: UpdateDeviceInput, actorId?: string) {
   const device = await findDevice(id);
   if (patch.name !== undefined) device.name = patch.name;
   if (patch.active !== undefined) device.active = patch.active;
   await device.save();
+  const change = patch.active === false ? "deactivated" : patch.active === true ? "activated" : "updated";
+  await logActivity("device.updated", `Fingerprint device ${device.name} ${change}`, actorId);
   return toClientDevice(device);
 }
 

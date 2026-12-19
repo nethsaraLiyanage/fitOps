@@ -10,6 +10,7 @@ import {
   unmatchedPunchesQuerySchema,
 } from "../schemas/device.schema.js";
 import { ApiError } from "../utils/ApiError.js";
+import { actorId } from "../utils/actor.js";
 
 // Staff-facing device management (user JWT, administrators only).
 
@@ -18,15 +19,15 @@ export const listDevicesHandler = asyncHandler(async (_req: Request, res: Respon
 });
 
 export const createDeviceHandler = asyncHandler(async (req: Request, res: Response) => {
-  res.status(201).json(await devicesService.createDevice(req.body as CreateDeviceInput));
+  res.status(201).json(await devicesService.createDevice(req.body as CreateDeviceInput, actorId(req)));
 });
 
 export const updateDeviceHandler = asyncHandler(async (req: Request, res: Response) => {
-  res.json(await devicesService.updateDevice(req.params.id, req.body as UpdateDeviceInput));
+  res.json(await devicesService.updateDevice(req.params.id, req.body as UpdateDeviceInput, actorId(req)));
 });
 
 export const rotateKeyHandler = asyncHandler(async (req: Request, res: Response) => {
-  res.json(await devicesService.rotateKey(req.params.id));
+  res.json(await devicesService.rotateKey(req.params.id, actorId(req)));
 });
 
 export const unmatchedPunchesHandler = asyncHandler(async (req: Request, res: Response) => {

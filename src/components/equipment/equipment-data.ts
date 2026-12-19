@@ -11,7 +11,8 @@ export type Equipment = {
   name: string;
   category: string;
   condition: string;
-  lastMaintenance: string;
+  /** Null until the first maintenance entry. */
+  lastMaintenance: string | null;
   status: EquipmentStatus;
   technician: string | null;
   maintenanceLogs: MaintenanceLog[];

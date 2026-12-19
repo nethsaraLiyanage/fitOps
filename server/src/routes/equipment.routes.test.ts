@@ -34,7 +34,7 @@ describe("equipment routes", () => {
     expect(res.status).toBe(401);
   });
 
-  it("creates equipment defaulting to working status and today's lastMaintenance", async () => {
+  it("creates equipment as working and never yet serviced", async () => {
     const res = await request(app)
       .post("/api/equipment")
       .set(auth())
@@ -42,7 +42,7 @@ describe("equipment routes", () => {
 
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ name: "Treadmill X1", status: "working", technician: null, maintenanceLogs: [] });
-    expect(res.body.lastMaintenance).toBe(new Date().toISOString().slice(0, 10));
+    expect(res.body.lastMaintenance).toBeNull();
   });
 
   it("rejects an invalid condition with 400", async () => {

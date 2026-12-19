@@ -3,7 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { connectDb, disconnectDb } from "../config/db.js";
-import { AttendanceRecord, Device, DevicePunch, Member, User } from "../models/index.js";
+import { ActivityLog, AttendanceRecord, Device, DevicePunch, Member, User } from "../models/index.js";
 import { signToken } from "../services/token.service.js";
 
 describe("device routes", () => {
@@ -230,6 +230,15 @@ describe("device routes", () => {
       expect(await DevicePunch.countDocuments({ outcome: "checked_in" })).toBe(1);
     });
 
+    it("logs a fingerprint visit at the time of the punch, not when the batch arrived", async () => {
+      await ActivityLog.deleteMany({});
+      await punch([{ biometricId: "17", punchedAt: at(7, 5) }]);
+
+      const entry = await ActivityLog.findOne({ type: "attendance.checked_in" });
+      expect(entry?.createdAt.getHours()).toBe(7);
+      expect(entry?.createdAt.getMinutes()).toBe(5);
+    });
+
     it("re-sending the same batch is a no-op", async () => {
       const batch = [{ biometricId: "17", punchedAt: at(7, 5) }];
       await punch(batch);
@@ -344,6 +353,26 @@ describe("device routes", () => {
       const unlinked = await link(sarah._id, null);
       expect(unlinked.body.biometricId).toBeNull();
       expect((await link(john._id, "17")).status).toBe(200);
+    });
+
+    it("applies a finger's earlier unmatched scans once it's linked", async () => {
+      const sarah = await makeMember("Sarah Connor", "GYM-0001");
+      const scans = await punch([
+        { biometricId: "42", punchedAt: at(7, 5) },
+        { biometricId: "42", punchedAt: at(8, 10) },
+      ]);
+      expect(scans.body.results.map((r: { outcome: string }) => r.outcome)).toEqual(["unknown_member", "unknown_member"]);
+
+      await request(app).patch(`/api/members/${sarah._id}/biometric`).set(admin()).send({ biometricId: "42" });
+
+      const visits = await AttendanceRecord.find({ memberId: sarah._id });
+      expect(visits).toHaveLength(1);
+      expect(visits[0].checkIn.getHours()).toBe(7);
+      expect(visits[0].checkOut?.getHours()).toBe(8);
+      expect(await DevicePunch.countDocuments({ outcome: "unknown_member" })).toBe(0);
+
+      const unmatched = await request(app).get("/api/devices/unmatched-punches").set(admin());
+      expect(unmatched.body).toHaveLength(0);
     });
 
     it("lets any number of members stay unenrolled", async () => {

@@ -84,7 +84,7 @@ export async function checkIn(input: CheckInInput, actorId?: string) {
   return toClientRecord(record);
 }
 
-export async function checkOut(id: string) {
+export async function checkOut(id: string, actorId?: string) {
   if (!isValidObjectId(id)) throw ApiError.notFound("Attendance record not found");
 
   // Conditional on still being open, so two check-outs can't both succeed and overwrite each other's time.
@@ -95,7 +95,9 @@ export async function checkOut(id: string) {
   }
 
   await record.populate("memberId", "name membershipId");
-  return toClientRecord(record);
+  const client = toClientRecord(record);
+  await logActivity("attendance.checked_out", `${client.memberName} checked out`, actorId);
+  return client;
 }
 
 /** Two punches this close together are one press repeated, not an exit followed by a re-entry. */
@@ -157,6 +159,7 @@ async function applyPunch(punch: Punch, deviceId: string) {
       { new: true },
     );
     if (!closed) return { outcome: "repeat" as const, member, record: null };
+    await logActivity("attendance.checked_out", `${member.name} checked out (fingerprint)`, null, punch.punchedAt);
     return { outcome: "checked_out" as const, member, record: closed };
   }
 
@@ -179,7 +182,7 @@ async function applyPunch(punch: Punch, deviceId: string) {
     if (isDuplicateKey(error)) return { outcome: "repeat" as const, member, record: null };
     throw error;
   }
-  await logActivity("attendance.checked_in", `${member.name} checked in (fingerprint)`);
+  await logActivity("attendance.checked_in", `${member.name} checked in (fingerprint)`, null, punch.punchedAt);
   return { outcome: "checked_in" as const, member, record };
 }
 
@@ -219,6 +222,48 @@ async function recordPunch(punch: Punch, deviceId: string): Promise<PunchResult>
   );
 
   return member ? { ...base, outcome, memberName: member.name, membershipStatus: member.status } : { ...base, outcome };
+}
+
+/** How far back linking a fingerprint reaches to apply that finger's earlier, unmatched punches. */
+const UNMATCHED_REPLAY_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Applies the punches a biometric ID made before it was linked to a member. They were recorded as
+ * unknown_member and would otherwise sit in the unmatched queue forever with the visits never counted.
+ * Returns how many were applied.
+ */
+export async function replayUnmatchedPunches(biometricId: string): Promise<number> {
+  const pending = await DevicePunch.find({
+    biometricId,
+    outcome: "unknown_member",
+    punchedAt: { $gte: new Date(Date.now() - UNMATCHED_REPLAY_MS) },
+  }).sort({ punchedAt: 1 });
+
+  let applied = 0;
+  for (const stored of pending) {
+    // Claim it, so a second link request racing this one can't apply it too.
+    const claimed = await DevicePunch.findOneAndUpdate(
+      { _id: stored._id, outcome: "unknown_member" },
+      { outcome: PUNCH_PROCESSING },
+    );
+    if (!claimed) continue;
+
+    try {
+      const { outcome, member, record } = await applyPunch(
+        { biometricId, punchedAt: stored.punchedAt },
+        String(stored.deviceId),
+      );
+      await DevicePunch.updateOne(
+        { _id: stored._id },
+        { outcome, memberId: member?._id ?? null, attendanceRecordId: record?._id ?? null },
+      );
+      if (outcome === "checked_in" || outcome === "checked_out") applied++;
+    } catch (error) {
+      await DevicePunch.updateOne({ _id: stored._id }, { outcome: "unknown_member" });
+      throw error;
+    }
+  }
+  return applied;
 }
 
 /**

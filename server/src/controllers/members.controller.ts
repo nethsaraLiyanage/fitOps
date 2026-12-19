@@ -36,7 +36,7 @@ export const updatePaymentHandler = asyncHandler(async (req: Request, res: Respo
 });
 
 export const updateBiometricIdHandler = asyncHandler(async (req: Request, res: Response) => {
-  res.json(await membersService.setBiometricId(req.params.id, req.body as UpdateBiometricIdInput));
+  res.json(await membersService.setBiometricId(req.params.id, req.body as UpdateBiometricIdInput, actorId(req)));
 });
 
 export const planFeesHandler = asyncHandler(async (_req: Request, res: Response) => {

@@ -11,6 +11,7 @@ import {
 } from "../schemas/member.schema.js";
 import { PLAN_FEES, currentPeriod, feeFor, todayISO } from "./planFees.service.js";
 import { logActivity } from "./activity.service.js";
+import { replayUnmatchedPunches } from "./attendance.service.js";
 
 const toClientMember = (doc: any) => ({
   id: String(doc._id),
@@ -164,7 +165,7 @@ export async function updatePayment(memberId: string, period: string, patch: Upd
 }
 
 /** Links (or with null, unlinks) the member to the user number their finger is enrolled under on the device. */
-export async function setBiometricId(memberId: string, input: UpdateBiometricIdInput) {
+export async function setBiometricId(memberId: string, input: UpdateBiometricIdInput, actorId?: string) {
   const member = await findMember(memberId);
 
   if (input.biometricId !== null) {
@@ -176,6 +177,17 @@ export async function setBiometricId(memberId: string, input: UpdateBiometricIdI
   }
 
   await member.save();
+
+  if (input.biometricId !== null) {
+    const replayed = await replayUnmatchedPunches(input.biometricId);
+    await logActivity(
+      "member.biometric_linked",
+      `${member.name} linked to fingerprint ID ${input.biometricId}${replayed ? ` (${replayed} earlier scan${replayed === 1 ? "" : "s"} applied)` : ""}`,
+      actorId,
+    );
+  } else {
+    await logActivity("member.biometric_linked", `${member.name}'s fingerprint unlinked`, actorId);
+  }
   return toClientMember(member);
 }
 

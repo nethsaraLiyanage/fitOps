@@ -17,7 +17,7 @@ const columns: Column<EquipmentType>[] = [
   { key: "name", label: "Equipment", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
   { key: "category", label: "Category" },
   { key: "condition", label: "Condition" },
-  { key: "lastMaintenance", label: "Last Maintenance" },
+  { key: "lastMaintenance", label: "Last Maintenance", render: (row) => row.lastMaintenance ?? "Never" },
   { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} /> },
 ];
 
@@ -97,7 +97,7 @@ const Equipment = () => {
                 </div>
                 <div className="glass-card p-3">
                   <p className="text-xs text-muted-foreground">Last Maintenance</p>
-                  <p className="text-sm font-medium text-foreground">{selected.lastMaintenance}</p>
+                  <p className="text-sm font-medium text-foreground">{selected.lastMaintenance ?? "Never"}</p>
                 </div>
                 {selected.technician && (
                   <div className="glass-card p-3 col-span-2">

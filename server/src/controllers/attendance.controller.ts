@@ -15,7 +15,7 @@ export const checkInHandler = asyncHandler(async (req: Request, res: Response) =
 });
 
 export const checkOutHandler = asyncHandler(async (req: Request, res: Response) => {
-  res.json(await attendanceService.checkOut(req.params.id));
+  res.json(await attendanceService.checkOut(req.params.id, actorId(req)));
 });
 
 export const heatmapHandler = asyncHandler(async (req: Request, res: Response) => {

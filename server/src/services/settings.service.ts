@@ -4,6 +4,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { UpdateAccountInput, UpdateGymProfileInput, UpdatePasswordInput } from "../schemas/settings.schema.js";
 import { PublicUser } from "./auth.service.js";
 import { signToken } from "./token.service.js";
+import { logActivity } from "./activity.service.js";
 
 const SINGLETON_ID = "singleton";
 
@@ -36,12 +37,13 @@ export async function getGymProfile() {
   return toClientProfile(created);
 }
 
-export async function updateGymProfile(input: UpdateGymProfileInput) {
+export async function updateGymProfile(input: UpdateGymProfileInput, actorId?: string) {
   const updated = await GymProfile.findByIdAndUpdate(
     SINGLETON_ID,
     { _id: SINGLETON_ID, ...input },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
+  await logActivity("settings.gym_updated", "Gym profile updated", actorId);
 
   return toClientProfile(updated);
 }

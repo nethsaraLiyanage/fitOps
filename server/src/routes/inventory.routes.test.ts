@@ -71,8 +71,10 @@ describe("inventory routes", () => {
     expect(res.status).toBe(200);
     expect(res.body.stock).toBe(53);
     expect(res.body.status).toBe("active");
-    expect(res.body.movements).toHaveLength(1);
-    expect(res.body.movements[0]).toMatchObject({ direction: "add", quantity: 50, note: "Restocked" });
+    // The opening stock, then the restock.
+    expect(res.body.movements).toHaveLength(2);
+    expect(res.body.movements[0]).toMatchObject({ direction: "add", note: "Opening stock" });
+    expect(res.body.movements[1]).toMatchObject({ direction: "add", quantity: 50, note: "Restocked" });
   });
 
   it("removes stock and rejects removing more than available", async () => {
@@ -108,7 +110,7 @@ describe("inventory routes", () => {
     expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
     const item = await InventoryItem.findById(created.body.id);
     expect(item?.stock).toBe(2);
-    expect(item?.movements).toHaveLength(1);
+    expect(item?.movements.filter((m) => m.direction === "remove")).toHaveLength(1);
   });
 
   it("logs low stock when an item crosses its threshold, not on every change below it", async () => {
