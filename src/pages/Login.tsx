@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Zap, Eye, EyeOff, AlertCircle, LogIn } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, LogIn } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -61,11 +61,9 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-            <Zap className="h-6 w-6 text-primary-foreground" />
-          </div>
+          <img src="/logo.png" alt="" className="h-32 w-auto sm:h-40" />
           <div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">FitOps</h1>
+            <h1 className="sr-only">fitOps</h1>
             <p className="text-sm text-muted-foreground mt-1">Sign in to manage your gym.</p>
           </div>
         </div>

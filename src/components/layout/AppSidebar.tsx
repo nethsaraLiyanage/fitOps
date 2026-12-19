@@ -7,7 +7,6 @@ import {
   BarChart3,
   Settings,
   ChevronLeft,
-  Zap,
   Activity,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
@@ -45,12 +44,12 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r border-border">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-            <Zap className="h-4 w-4 text-primary-foreground" />
-          </div>
+          <img src="/logo-mark.png" alt={collapsed ? "fitOps" : ""} className="h-8 w-8 shrink-0" />
           {!collapsed && (
-            <span className="text-lg font-bold text-foreground tracking-tight">
-              FitOps
+            // Echoes the logo's lockup: "fit" in brand red, "Ops" in the foreground colour.
+            <span className="text-lg font-extrabold italic tracking-tight">
+              <span className="text-primary">fit</span>
+              <span className="text-foreground">Ops</span>
             </span>
           )}
         </div>
