@@ -19,7 +19,7 @@ export async function login(email: string, password: string): Promise<{ token: s
   const matches = await bcrypt.compare(password, user.passwordHash);
   if (!matches) throw ApiError.unauthorized("Those credentials do not match any account.");
 
-  const token = signToken({ sub: String(user._id), role: user.role });
+  const token = signToken({ sub: String(user._id), role: user.role, ver: user.tokenVersion ?? 0 });
   return { token, user: toPublicUser(user) };
 }
 

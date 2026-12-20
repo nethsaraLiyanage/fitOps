@@ -1,4 +1,3 @@
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,38 +7,22 @@ import { toast } from "sonner";
 import {
   LineChart, Line, ComposedChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
+import { useIsAdmin } from "@/components/auth/auth-context";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { axisTick, chartGrid, chartSeries } from "@/components/shared/chart-theme";
+import { ChartTooltip } from "@/components/shared/ChartTooltip";
 
 const EXPORTS: { kind: ExportKind; label: string }[] = [
   { kind: "members", label: "Export Members" },
-  { kind: "attendance", label: "Export Attendance" },
+  { kind: "attendance", label: "Export Attendance (last 90 days)" },
   { kind: "equipment", label: "Export Equipment" },
 ];
 
-const axisTick = { fill: "hsl(215, 14%, 50%)", fontSize: 12 };
-
-type ChartTooltipProps = {
-  active?: boolean;
-  label?: string | number;
-  payload?: { name?: string; value?: number | string; color?: string }[];
-};
-
-const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="glass-card px-3 py-2">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        {payload.map((p, i) => (
-          <p key={i} className="text-sm font-semibold" style={{ color: p.color }}>{p.name}: {p.value}</p>
-        ))}
-      </div>
-    );
-  }
-  return null;
-};
-
 const Reports = () => {
-  const { data: summary, isLoading } = useReportsSummaryQuery();
+  const summaryQuery = useReportsSummaryQuery();
+  const { data: summary, isLoading } = summaryQuery;
   const exportReport = useExportReport();
+  const isAdmin = useIsAdmin();
 
   const memberTrend = summary?.memberTrend ?? [];
   const attendanceTrend = summary?.attendanceTrend ?? [];
@@ -53,56 +36,59 @@ const Reports = () => {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader title="Reports & Analytics" description="Insights into gym performance" />
+      <QueryErrorBanner queries={[summaryQuery]} />
 
-      <div className="flex gap-2 mb-6 flex-wrap">
-        {EXPORTS.map(({ kind, label }) => (
-          <Button
-            key={kind}
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            disabled={exportReport.isPending}
-            onClick={() => handleExport(kind, label)}
-          >
-            <Download className="h-4 w-4" /> {label}
-          </Button>
-        ))}
-      </div>
+      {isAdmin && (
+        <div className="flex gap-2 mb-6 flex-wrap">
+          {EXPORTS.map(({ kind, label }) => (
+            <Button
+              key={kind}
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              disabled={exportReport.isPending}
+              onClick={() => handleExport(kind, label)}
+            >
+              <Download className="h-4 w-4" /> {label}
+            </Button>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="glass-card p-5">
-          <h3 className="text-sm font-medium text-foreground mb-4">Membership Trends</h3>
+          <h3 className="text-base font-semibold text-foreground mb-4">Membership Trends</h3>
           <ResponsiveContainer width="100%" height={280}>
             <ComposedChart data={memberTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 13%, 16%)" />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
               <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} />
               <YAxis yAxisId="left" tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
               <YAxis yAxisId="right" orientation="right" tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<ChartTooltip />} />
               <Legend />
-              <Bar yAxisId="left" dataKey="new" name="New Members" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
-              <Line yAxisId="right" type="monotone" dataKey="total" name="Total Members" stroke="hsl(0, 74%, 50%)" strokeWidth={2} dot={{ fill: "hsl(0, 74%, 50%)", r: 3 }} />
+              <Bar yAxisId="left" dataKey="new" name="New Members" fill={chartSeries(2)} radius={[4, 4, 0, 0]} />
+              <Line yAxisId="right" type="monotone" dataKey="total" name="Total Members" stroke={chartSeries(1)} strokeWidth={2} dot={{ fill: chartSeries(1), r: 3 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
 
         <div className="glass-card p-5">
-          <h3 className="text-sm font-medium text-foreground mb-4">Attendance Trend</h3>
+          <h3 className="text-base font-semibold text-foreground mb-4">Attendance Trend</h3>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={attendanceTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 13%, 16%)" />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
               <XAxis dataKey="week" tick={axisTick} axisLine={false} tickLine={false} />
               <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Line type="monotone" dataKey="avg" name="Avg Daily" stroke="hsl(217, 91%, 60%)" strokeWidth={2} dot={{ fill: "hsl(217, 91%, 60%)", r: 4 }} />
+              <Tooltip content={<ChartTooltip />} />
+              <Line type="monotone" dataKey="avg" name="Avg Daily" stroke={chartSeries(3)} strokeWidth={2} dot={{ fill: chartSeries(3), r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
         <div className="glass-card p-5 lg:col-span-2">
-          <h3 className="text-sm font-medium text-foreground mb-4">Equipment by Category</h3>
+          <h3 className="text-base font-semibold text-foreground mb-4">Equipment by Category</h3>
           {equipmentByCategory.length === 0 ? (
             <p className="text-sm text-muted-foreground">{isLoading ? "Loading…" : "No equipment recorded yet."}</p>
           ) : (
@@ -112,7 +98,7 @@ const Reports = () => {
                   <Pie data={equipmentByCategory} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={4} dataKey="value">
                     {equipmentByCategory.map((_, i) => <Cell key={i} fill={colorForSlice(i)} />)}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip content={<ChartTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="space-y-3">
@@ -130,7 +116,7 @@ const Reports = () => {
           )}
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 };
 

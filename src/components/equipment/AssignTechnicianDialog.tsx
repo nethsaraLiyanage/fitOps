@@ -7,6 +7,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Equipment } from "./equipment-data";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 export const assignTechnicianSchema = z.object({
   technician: z.string().trim().min(1, "Technician is required").max(80, "Max 80 characters"),
@@ -20,7 +22,7 @@ const defaultValues: AssignTechnicianValues = { technician: "", action: "" };
 interface AssignTechnicianDialogProps {
   equipment: Equipment | null;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: AssignTechnicianValues) => void;
+  onSubmit: (values: AssignTechnicianValues) => Promise<unknown>;
 }
 
 export function AssignTechnicianDialog({ equipment, onOpenChange, onSubmit }: AssignTechnicianDialogProps) {
@@ -30,10 +32,7 @@ export function AssignTechnicianDialog({ equipment, onOpenChange, onSubmit }: As
     if (equipment) form.reset(defaultValues);
   }, [equipment, form]);
 
-  const handleSubmit = (values: AssignTechnicianValues) => {
-    onSubmit(values);
-    onOpenChange(false);
-  };
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, !!equipment);
 
   return (
     <Dialog open={!!equipment} onOpenChange={onOpenChange}>
@@ -58,9 +57,10 @@ export function AssignTechnicianDialog({ equipment, onOpenChange, onSubmit }: As
                 <FormMessage />
               </FormItem>
             )} />
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit">Assign</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Assign</Button>
             </DialogFooter>
           </form>
         </Form>

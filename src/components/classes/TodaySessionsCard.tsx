@@ -3,6 +3,7 @@ import { Activity, CalendarX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClassesQuery, useSessionsQuery } from "./use-classes";
 import { fmt, levelStyles, sessionsToday, statusStyles } from "./class-data";
+import { gymWeekdayName } from "@/lib/gym-time";
 
 const MAX_ROWS = 4;
 
@@ -16,7 +17,7 @@ export function TodaySessionsCard() {
   const shown = today.slice(0, MAX_ROWS);
   const booked = today.reduce((total, s) => total + s.booked, 0);
   const capacity = today.reduce((total, s) => total + s.capacity, 0);
-  const dayLabel = new Date().toLocaleDateString("en-US", { weekday: "long" });
+  const dayLabel = gymWeekdayName();
 
   return (
     <div className="glass-card p-5 flex flex-col">
@@ -26,7 +27,7 @@ export function TodaySessionsCard() {
             <Activity className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-foreground">Today's Classes</h3>
+            <h3 className="text-base font-semibold text-foreground">Today's Classes</h3>
             <p className="text-xs text-muted-foreground">{dayLabel}</p>
           </div>
         </div>
@@ -54,7 +55,7 @@ export function TodaySessionsCard() {
                 <p className="text-xs font-medium text-foreground">
                   {session.startTime ? fmt(session.startTime) : "—"}
                 </p>
-                {session.durationMin && <p className="text-[10px] text-muted-foreground">{session.durationMin} min</p>}
+                {session.durationMin && <p className="text-xs text-muted-foreground">{session.durationMin} min</p>}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-foreground truncate">{session.title}</p>
@@ -66,7 +67,7 @@ export function TodaySessionsCard() {
               {session.level && (
                 <span
                   className={cn(
-                    "hidden sm:inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium shrink-0",
+                    "hidden sm:inline-flex rounded-full border px-2 py-0.5 text-xs font-medium shrink-0",
                     levelStyles[session.level],
                   )}
                 >
@@ -75,7 +76,7 @@ export function TodaySessionsCard() {
               )}
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[10px] font-medium shrink-0",
+                  "rounded-full px-2 py-0.5 text-xs font-medium shrink-0",
                   statusStyles[session.status],
                 )}
               >

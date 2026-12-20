@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DISCIPLINE_PRESETS } from "./class-data";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const LEVELS = ["Beginner", "Intermediate", "Advanced", "Sparring"] as const;
@@ -17,7 +19,7 @@ export const classSchema = z.object({
   discipline: z.string().trim().min(1, "Discipline is required").max(60, "Max 60 characters"),
   coach: z.string().trim().min(1, "Coach is required").max(60, "Max 60 characters"),
   day: z.enum(DAYS),
-  startTime: z.string().min(1, "Start time is required"),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use 24-hour HH:MM, like 18:30"),
   durationMin: z.coerce.number().int().min(15, "Min 15 minutes").max(240, "Max 240 minutes"),
   level: z.enum(LEVELS),
   capacity: z.coerce.number().int().min(1, "Min 1").max(60, "Max 60"),
@@ -41,7 +43,7 @@ const defaultValues: ClassFormValues = {
 interface AddClassDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: ClassFormValues) => void;
+  onSubmit: (values: ClassFormValues) => Promise<unknown>;
 }
 
 export function AddClassDialog({ open, onOpenChange, onSubmit }: AddClassDialogProps) {
@@ -58,10 +60,7 @@ export function AddClassDialog({ open, onOpenChange, onSubmit }: AddClassDialogP
     }
   }, [open, form]);
 
-  const handleSubmit = (values: ClassFormValues) => {
-    onSubmit(values);
-    onOpenChange(false);
-  };
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, open);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -182,9 +181,10 @@ export function AddClassDialog({ open, onOpenChange, onSubmit }: AddClassDialogP
                 </FormItem>
               )} />
             </div>
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit">Schedule class</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Schedule class</Button>
             </DialogFooter>
           </form>
         </Form>

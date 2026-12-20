@@ -15,5 +15,6 @@ export function updateAccountRequest(values: AccountValues) {
 }
 
 export function updatePasswordRequest(values: PasswordValues) {
-  return apiFetch<void>("/settings/account/password", { method: "PATCH", body: values });
+  // The server signs out every other session and hands back a fresh token for this one.
+  return apiFetch<{ token: string }>("/settings/account/password", { method: "PATCH", body: values });
 }

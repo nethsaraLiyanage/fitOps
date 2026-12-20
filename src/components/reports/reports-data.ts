@@ -1,3 +1,5 @@
+import { gymDayKey } from "@/lib/gym-time";
+
 export type MemberTrendPoint = {
   month: string;
   /** Signups in that month. There is no churn tracking in this app, so none is reported. */
@@ -19,15 +21,8 @@ export type ReportsSummary = {
 
 export type ExportKind = "members" | "attendance" | "equipment";
 
-/** Cycled, so a gym with more categories than colours still renders. */
-export const CATEGORY_COLORS = [
-  "hsl(0, 74%, 50%)",
-  "hsl(217, 91%, 60%)",
-  "hsl(25, 95%, 53%)",
-  "hsl(280, 65%, 60%)",
-  "hsl(142, 71%, 45%)",
-  "hsl(48, 96%, 53%)",
-];
+/** The theme's chart series, cycled so a gym with more categories than colours still renders. */
+export const CATEGORY_COLORS = [1, 2, 3, 4, 5, 6].map((n) => `hsl(var(--chart-${n}))`);
 
 export const colorForSlice = (index: number) => CATEGORY_COLORS[index % CATEGORY_COLORS.length];
 
@@ -38,7 +33,5 @@ export function categoryShare(value: number, slices: CategorySlice[]): number {
 }
 
 export function exportFilename(kind: ExportKind): string {
-  const today = new Date();
-  const stamp = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  return `fitops-${kind}-${stamp}.csv`;
+  return `fitops-${kind}-${gymDayKey()}.csv`;
 }

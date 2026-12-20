@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { TableSearch } from "@/components/shared/TableSearch";
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -10,14 +10,17 @@ import { AddInventoryDialog, InventoryFormValues } from "@/components/inventory/
 import { StockAdjustmentDialog, StockAdjustmentValues } from "@/components/inventory/StockAdjustmentDialog";
 import { useAddInventoryItem, useAdjustStock, useInventoryQuery } from "@/components/inventory/use-inventory";
 import { InventoryItem, StockDirection } from "@/components/inventory/inventory-data";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { useSearchParams } from "react-router-dom";
 
 const columns: Column<InventoryItem>[] = [
-  { key: "name", label: "Item", render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
-  { key: "category", label: "Category" },
+  { key: "name", label: "Item", sortable: true, render: (row) => <span className="font-medium text-foreground">{row.name}</span> },
+  { key: "category", label: "Category", sortable: true },
   {
     key: "stock",
     label: "Stock",
+    sortable: true,
     render: (row) => (
       <div className="flex items-center gap-2">
         <span className="text-foreground">{row.stock}</span>
@@ -25,63 +28,78 @@ const columns: Column<InventoryItem>[] = [
       </div>
     ),
   },
-  { key: "supplier", label: "Supplier" },
-  { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} /> },
+  { key: "supplier", label: "Supplier", sortable: true },
+  // Sorted by severity rather than alphabetically, so "critical" comes before "low".
+  { key: "status", label: "Status", sortable: (row) => ({ critical: 0, low: 1, active: 2 })[row.status] ?? 3, render: (row) => <StatusBadge status={row.status} /> },
 ];
 
 const Inventory = () => {
-  const { data: inventory = [] } = useInventoryQuery();
+  const inventoryQuery = useInventoryQuery();
+  const { data: inventory = [] } = inventoryQuery;
   const addItem = useAddInventoryItem();
   const adjustStock = useAdjustStock();
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The header search links here with ?id= to open an item directly.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedId, setSelectedIdState] = useState<string | null>(searchParams.get("id"));
+  const setSelectedId = (id: string | null) => {
+    setSelectedIdState(id);
+    if (!id && searchParams.has("id")) setSearchParams({}, { replace: true });
+  };
+  useEffect(() => {
+    const requested = searchParams.get("id");
+    if (requested) setSelectedIdState(requested);
+  }, [searchParams]);
   const [addOpen, setAddOpen] = useState(false);
   const [adjustDirection, setAdjustDirection] = useState<StockDirection | null>(null);
+
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  const filtered = term ? inventory.filter((i) => [i.name, i.category, i.supplier].some((f) => f?.toLowerCase().includes(term))) : inventory;
 
   // Looked up rather than stored so stock adjustments show up in the open profile.
   const selected = inventory.find((i) => i.id === selectedId) ?? null;
 
-  const handleAdd = (values: InventoryFormValues) => {
-    addItem.mutate(values, {
-      onSuccess: (created) => {
-        setAddOpen(false);
-        toast({ title: "Item added", description: `${created.name} · ${created.stock} in stock` });
-      },
-      onError: () => toast({ title: "Could not add item", description: "Please try again.", variant: "destructive" }),
+  // Each handler resolves once the save succeeded; a rejection keeps its dialog open with the message.
+  const handleAdd = async (values: InventoryFormValues) => {
+    const created = await addItem.mutateAsync(values);
+    toast.success("Item added", { description: `${created.name} · ${created.stock} in stock` });
+  };
+
+  const handleAdjustStock = async (values: StockAdjustmentValues) => {
+    if (!selected || !adjustDirection) return;
+    const updated = await adjustStock.mutateAsync({
+      id: selected.id,
+      direction: adjustDirection,
+      quantity: values.quantity,
+      note: values.note,
+    });
+    toast.success(adjustDirection === "add" ? "Stock added" : "Stock removed", {
+      description: `${updated.name} · now ${updated.stock} in stock`,
     });
   };
 
-  const handleAdjustStock = (values: StockAdjustmentValues) => {
-    if (!selected || !adjustDirection) return;
-    adjustStock.mutate(
-      { id: selected.id, direction: adjustDirection, quantity: values.quantity, note: values.note },
-      {
-        onSuccess: (updated) =>
-          toast({
-            title: adjustDirection === "add" ? "Stock added" : "Stock removed",
-            description: `${updated.name} · now ${updated.stock} in stock`,
-          }),
-        onError: (err) =>
-          toast({
-            title: "Could not adjust stock",
-            description: err instanceof Error ? err.message : "Please try again.",
-            variant: "destructive",
-          }),
-      },
-    );
-    setAdjustDirection(null);
-  };
-
   return (
-    <DashboardLayout>
+    <>
       <PageHeader
         title="Inventory"
         description={`${inventory.filter((i) => i.status === "critical" || i.status === "low").length} items need attention`}
         action={{ label: "Add Item", icon: Plus, onClick: () => setAddOpen(true) }}
       />
+      <QueryErrorBanner queries={[inventoryQuery]} />
 
       <Dialog open={!!selected} onOpenChange={() => setSelectedId(null)}>
-        <DataTable columns={columns} data={inventory} onRowClick={(row) => setSelectedId(row.id)} />
+        <div className="mb-4">
+          <TableSearch value={search} onChange={setSearch} placeholder="Search items, category or supplier…" />
+        </div>
+        <DataTable
+          columns={columns}
+          data={filtered}
+          loading={inventoryQuery.isPending}
+          emptyMessage={inventory.length ? "No items match your search." : "No inventory items yet."}
+          onRowClick={(row) => setSelectedId(row.id)}
+          rowLabel={(row) => `Open ${row.name}`}
+        />
         <DialogContent className="bg-card border-border max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-foreground">{selected?.name}</DialogTitle>
@@ -100,7 +118,7 @@ const Inventory = () => {
               </div>
 
               <div>
-                <h4 className="text-sm font-medium text-foreground mb-3">Stock Movement</h4>
+                <h4 className="text-sm font-semibold text-foreground mb-3">Stock Movement</h4>
                 {selected.movements.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No stock movements logged yet.</p>
                 ) : (
@@ -137,7 +155,7 @@ const Inventory = () => {
         onOpenChange={(open) => !open && setAdjustDirection(null)}
         onSubmit={handleAdjustStock}
       />
-    </DashboardLayout>
+    </>
   );
 };
 

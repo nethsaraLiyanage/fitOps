@@ -1,6 +1,7 @@
 import { stringify } from "csv-stringify/sync";
 import { AttendanceRecord, Equipment, Member } from "../models/index.js";
 import { GYM_TIMEZONE, daysAgo, mondayFirstWeekday, toDayKey } from "../utils/time.js";
+import { PaymentMethod, billingPeriods, feeFor } from "./planFees.service.js";
 
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -132,7 +133,27 @@ export async function summary() {
   };
 }
 
+/**
+ * Spreadsheet apps run a cell that starts with = + - @ (or a tab/CR) as a formula. Prefixing a quote keeps
+ * user-entered text such as a member's name inert when staff open the export in Excel.
+ */
+export const neutralizeFormula = (value: string) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+
 const clock = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
+/**
+ * What the member owes across their current billing periods, counting a period with no payment record at the
+ * plan fee, exactly as the members page shows it. Summing only stored records counted an untouched month as
+ * nothing owed, and summing all history disagreed with the three months the page shows.
+ */
+function outstandingFor(member: { plan: string; paymentMethod: string; joined: string; payments: { period: string; status: string; amount: number }[] }) {
+  const method = member.paymentMethod as PaymentMethod;
+  return billingPeriods({ paymentMethod: method, joined: member.joined }).reduce((sum, period) => {
+    const payment = member.payments.find((p) => p.period === period);
+    if (payment?.status === "paid") return sum;
+    return sum + (payment?.amount ?? feeFor(member.plan, method));
+  }, 0);
+}
 
 export async function membersCsv(): Promise<string> {
   const members = await Member.find().sort({ membershipId: 1 });
@@ -148,10 +169,11 @@ export async function membersCsv(): Promise<string> {
       plan: member.plan,
       paymentMethod: member.paymentMethod,
       joined: member.joined,
-      outstanding: member.payments.filter((p) => p.status !== "paid").reduce((sum, p) => sum + p.amount, 0),
+      outstanding: outstandingFor(member),
     })),
     {
       header: true,
+      cast: { string: neutralizeFormula },
       columns: [
         { key: "membershipId", header: "Membership ID" },
         { key: "name", header: "Name" },
@@ -181,12 +203,14 @@ export async function attendanceCsv(days = 90): Promise<string> {
         member: member?.name ?? "Unknown member",
         membershipId: member?.membershipId ?? "",
         checkIn: clock(record.checkIn),
-        checkOut: record.checkOut ? clock(record.checkOut) : "",
-        minutes: record.checkOut ? Math.round((record.checkOut.getTime() - record.checkIn.getTime()) / 60000) : "",
+        // An auto-closed visit has no real exit time, so it reports neither one nor a duration.
+        checkOut: record.checkOut && !record.autoClosed ? clock(record.checkOut) : "",
+        minutes: record.checkOut && !record.autoClosed ? Math.round((record.checkOut.getTime() - record.checkIn.getTime()) / 60000) : "",
       };
     }),
     {
       header: true,
+      cast: { string: neutralizeFormula },
       columns: [
         { key: "date", header: "Date" },
         { key: "member", header: "Member" },
@@ -214,6 +238,7 @@ export async function equipmentCsv(): Promise<string> {
     })),
     {
       header: true,
+      cast: { string: neutralizeFormula },
       columns: [
         { key: "name", header: "Equipment" },
         { key: "category", header: "Category" },

@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect } from "react";
-import { PAYMENT_METHODS, PaymentMethod } from "./payments";
+import { PAYMENT_METHODS, PaymentMethod, todayISO } from "./payments";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 export const memberSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Max 100 characters"),
@@ -21,7 +23,7 @@ export const memberSchema = z.object({
   plan: z.enum(["Basic", "Premium"]),
   paymentMethod: z.enum(["Monthly", "Annual"]),
   status: z.enum(["active", "expired"]),
-  joined: z.string().min(1, "Join date is required"),
+  joined: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Join date is required"),
 });
 
 export type MemberFormValues = {
@@ -38,10 +40,11 @@ export type MemberFormValues = {
 interface AddMemberDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: MemberFormValues) => void;
+  onSubmit: (values: MemberFormValues) => Promise<unknown>;
 }
 
-const emptyValues: MemberFormValues = {
+/** A function, so the default join date is the day the dialog opens rather than the day the page loaded. */
+const emptyValues = (): MemberFormValues => ({
   name: "",
   nic: "",
   email: "",
@@ -49,17 +52,19 @@ const emptyValues: MemberFormValues = {
   plan: "Basic",
   paymentMethod: "Monthly",
   status: "active",
-  joined: new Date().toISOString().slice(0, 10),
-};
+  joined: todayISO(),
+});
 
 export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialogProps) {
   const form = useForm<MemberFormValues>({
     resolver: zodResolver(memberSchema),
-    defaultValues: emptyValues,
+    defaultValues: emptyValues(),
   });
 
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, open);
+
   useEffect(() => {
-    if (open) form.reset(emptyValues);
+    if (open) form.reset(emptyValues());
   }, [open, form]);
 
   return (
@@ -70,7 +75,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
           <DialogDescription>Create a new gym membership record.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <FormField
                 control={form.control}
@@ -79,7 +84,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Jane Doe" {...field} className="bg-secondary border-border h-11" />
+                      <Input placeholder="Jane Doe" {...field} className="bg-secondary border-input h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -92,7 +97,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem>
                     <FormLabel>NIC</FormLabel>
                     <FormControl>
-                      <Input placeholder="200012345678" {...field} className="bg-secondary border-border font-mono h-11" />
+                      <Input placeholder="200012345678" {...field} className="bg-secondary border-input font-mono h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -105,7 +110,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="jane@example.com" {...field} className="bg-secondary border-border h-11" />
+                      <Input type="email" placeholder="jane@example.com" {...field} className="bg-secondary border-input h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -118,7 +123,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem>
                     <FormLabel>Phone</FormLabel>
                     <FormControl>
-                      <Input placeholder="+1 555-0100" {...field} className="bg-secondary border-border h-11" />
+                      <Input placeholder="+1 555-0100" {...field} className="bg-secondary border-input h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -132,7 +137,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                     <FormLabel>Plan</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border h-11">
+                        <SelectTrigger className="bg-secondary border-input h-11">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -153,7 +158,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                     <FormLabel>Payment Method</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border h-11">
+                        <SelectTrigger className="bg-secondary border-input h-11">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -177,7 +182,7 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                     <FormLabel>Status</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border h-11">
+                        <SelectTrigger className="bg-secondary border-input h-11">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -197,18 +202,19 @@ export function AddMemberDialog({ open, onOpenChange, onSubmit }: AddMemberDialo
                   <FormItem className="sm:col-span-2">
                     <FormLabel>Join Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} className="bg-secondary border-border h-11" />
+                      <Input type="date" {...field} className="bg-secondary border-input h-11" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Add Member</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Add Member</Button>
             </DialogFooter>
           </form>
         </Form>

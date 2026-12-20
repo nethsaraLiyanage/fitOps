@@ -1,3 +1,5 @@
+import { formatGymTime } from "@/lib/gym-time";
+
 export type AttendanceRecord = {
   id: string;
   memberId: string;
@@ -6,6 +8,9 @@ export type AttendanceRecord = {
   /** ISO timestamps — the server sends instants, this module owns the display formatting. */
   checkIn: string;
   checkOut: string | null;
+  source: "manual" | "biometric";
+  /** Left open and closed by the system; there is no real check-out time. */
+  autoClosed: boolean;
 };
 
 /** One non-empty bucket of the peak-hour aggregation. `weekday` is Monday-first 0..6. */
@@ -25,7 +30,7 @@ export const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as c
 
 export function formatTime(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+  return formatGymTime(iso);
 }
 
 export function formatHour(hour: number): string {
@@ -36,6 +41,7 @@ export function formatHour(hour: number): string {
 /** Time spent in the gym, or "In gym" while the member hasn't checked out yet. */
 export function formatDuration(record: AttendanceRecord): string {
   if (!record.checkOut) return "In gym";
+  if (record.autoClosed) return "No check-out";
 
   const elapsedMs = new Date(record.checkOut).getTime() - new Date(record.checkIn).getTime();
   const minutes = Math.max(0, Math.round(elapsedMs / 60000));
@@ -63,16 +69,20 @@ export function busiestCount(rows: HeatmapRow[]): number {
   return rows.reduce((max, row) => Math.max(max, ...row.counts), 0);
 }
 
-/** Shades relative to the busiest bucket, so the scale adapts to however busy the gym actually is. */
+/**
+ * Shades relative to the busiest bucket, so the scale adapts to however busy the gym actually is. Background and
+ * text together: the darkest cells switch to the heat foreground so their counts stay readable. Uses the heat
+ * token, not brand red, which read as an alarm.
+ */
 export function heatColor(count: number, busiest: number): string {
-  if (count === 0 || busiest === 0) return "bg-secondary";
+  if (count === 0 || busiest === 0) return "bg-secondary text-muted-foreground";
 
   const ratio = count / busiest;
-  if (ratio <= 0.2) return "bg-primary/20";
-  if (ratio <= 0.4) return "bg-primary/40";
-  if (ratio <= 0.6) return "bg-primary/60";
-  if (ratio <= 0.8) return "bg-primary/80";
-  return "bg-primary";
+  if (ratio <= 0.2) return "bg-heat/20 text-foreground";
+  if (ratio <= 0.4) return "bg-heat/40 text-foreground";
+  if (ratio <= 0.6) return "bg-heat/60 text-heat-foreground";
+  if (ratio <= 0.8) return "bg-heat/80 text-heat-foreground";
+  return "bg-heat text-heat-foreground";
 }
 
-export const HEAT_LEGEND = ["bg-secondary", "bg-primary/20", "bg-primary/40", "bg-primary/60", "bg-primary/80", "bg-primary"];
+export const HEAT_LEGEND = ["bg-secondary", "bg-heat/20", "bg-heat/40", "bg-heat/60", "bg-heat/80", "bg-heat"];

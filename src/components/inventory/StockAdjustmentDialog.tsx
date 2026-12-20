@@ -7,6 +7,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { InventoryItem, StockDirection } from "./inventory-data";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 const stockAdjustmentSchema = z.object({
   quantity: z.coerce.number().int("Must be a whole number").min(1, "Must be at least 1"),
@@ -24,7 +26,7 @@ interface StockAdjustmentDialogProps {
   item: InventoryItem | null;
   direction: StockDirection | null;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: StockAdjustmentValues) => void;
+  onSubmit: (values: StockAdjustmentValues) => Promise<unknown>;
 }
 
 export function StockAdjustmentDialog({ item, direction, onOpenChange, onSubmit }: StockAdjustmentDialogProps) {
@@ -34,10 +36,7 @@ export function StockAdjustmentDialog({ item, direction, onOpenChange, onSubmit 
     if (item) form.reset(defaults);
   }, [item, direction, form]);
 
-  const handleSubmit = (values: StockAdjustmentValues) => {
-    onSubmit(values);
-    onOpenChange(false);
-  };
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, !!item);
 
   const isAdd = direction === "add";
 
@@ -64,9 +63,10 @@ export function StockAdjustmentDialog({ item, direction, onOpenChange, onSubmit 
                 <FormMessage />
               </FormItem>
             )} />
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit">{isAdd ? "Add" : "Remove"}</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>{isAdd ? "Add" : "Remove"}</Button>
             </DialogFooter>
           </form>
         </Form>

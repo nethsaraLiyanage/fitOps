@@ -3,7 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { connectDb, disconnectDb } from "../config/db.js";
-import { InventoryItem, User } from "../models/index.js";
+import { ActivityLog, InventoryItem, User } from "../models/index.js";
 import { signToken } from "../services/token.service.js";
 
 describe("inventory routes", () => {
@@ -22,7 +22,7 @@ describe("inventory routes", () => {
   });
 
   beforeEach(async () => {
-    await Promise.all([InventoryItem.deleteMany({}), User.deleteMany({})]);
+    await Promise.all([InventoryItem.deleteMany({}), User.deleteMany({}), ActivityLog.deleteMany({})]);
     const user = await User.create({ name: "Admin", email: "admin@fitops.lk", passwordHash: "x", role: "Administrator" });
     token = signToken({ sub: String(user._id), role: user.role });
   });
@@ -71,8 +71,10 @@ describe("inventory routes", () => {
     expect(res.status).toBe(200);
     expect(res.body.stock).toBe(53);
     expect(res.body.status).toBe("active");
-    expect(res.body.movements).toHaveLength(1);
-    expect(res.body.movements[0]).toMatchObject({ direction: "add", quantity: 50, note: "Restocked" });
+    // The opening stock, then the restock.
+    expect(res.body.movements).toHaveLength(2);
+    expect(res.body.movements[0]).toMatchObject({ direction: "add", note: "Opening stock" });
+    expect(res.body.movements[1]).toMatchObject({ direction: "add", quantity: 50, note: "Restocked" });
   });
 
   it("removes stock and rejects removing more than available", async () => {
@@ -92,5 +94,34 @@ describe("inventory routes", () => {
       .set(auth())
       .send({ direction: "add", quantity: 1 });
     expect(res.status).toBe(404);
+  });
+
+  it("404s a malformed item id instead of failing with a 500", async () => {
+    const res = await request(app).post("/api/inventory/not-an-id/stock").set(auth()).send({ direction: "add", quantity: 1 });
+    expect(res.status).toBe(404);
+  });
+
+  it("never lets concurrent removals take more than is in stock", async () => {
+    const created = await request(app).post("/api/inventory").set(auth()).send({ name: "Bands", category: "Accessories", stock: 5, minStock: 0, supplier: "X" });
+    const remove3 = () => request(app).post(`/api/inventory/${created.body.id}/stock`).set(auth()).send({ direction: "remove", quantity: 3 });
+
+    const results = await Promise.all([remove3(), remove3()]);
+
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+    const item = await InventoryItem.findById(created.body.id);
+    expect(item?.stock).toBe(2);
+    expect(item?.movements.filter((m) => m.direction === "remove")).toHaveLength(1);
+  });
+
+  it("logs low stock when an item crosses its threshold, not on every change below it", async () => {
+    const created = await request(app).post("/api/inventory").set(auth()).send({ name: "Chalk", category: "Accessories", stock: 12, minStock: 10, supplier: "X" });
+    const adjust = (direction: string, quantity: number) =>
+      request(app).post(`/api/inventory/${created.body.id}/stock`).set(auth()).send({ direction, quantity });
+
+    await adjust("remove", 4); // 8: crosses into low
+    await adjust("add", 1); // 9: still low, a restock isn't an alert
+    await adjust("remove", 1); // 8: still low
+
+    expect(await ActivityLog.countDocuments({ type: "inventory.low_stock" })).toBe(1);
   });
 });

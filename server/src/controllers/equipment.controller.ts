@@ -9,7 +9,7 @@ export const listEquipmentHandler = asyncHandler(async (_req: Request, res: Resp
 });
 
 export const createEquipmentHandler = asyncHandler(async (req: Request, res: Response) => {
-  const created = await equipmentService.createEquipment(req.body as CreateEquipmentInput);
+  const created = await equipmentService.createEquipment(req.body as CreateEquipmentInput, actorId(req));
   res.status(201).json(created);
 });
 

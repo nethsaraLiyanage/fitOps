@@ -16,8 +16,8 @@ const memberSchema = new Schema(
   {
     membershipId: { type: String, required: true, unique: true },
     name: { type: String, required: true },
-    nic: { type: String, required: true },
-    email: { type: String, required: true },
+    nic: { type: String, required: true, unique: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     phone: { type: String, required: true },
     status: { type: String, enum: ["active", "expired"], required: true, default: "active" },
     joined: { type: String, required: true },

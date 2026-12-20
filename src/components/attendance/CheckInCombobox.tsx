@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -6,17 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Member } from "@/components/members/member-data";
 import { useMemberSearchQuery } from "@/components/members/use-members";
 import { cn } from "@/lib/utils";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
-function useDebouncedValue(value: string, delay: number) {
-  const [debounced, setDebounced] = useState(value);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-
-  return debounced;
-}
 
 type CheckInComboboxProps = {
   value: Member | null;
@@ -49,7 +40,7 @@ export function CheckInCombobox({ value, onChange, disabled }: CheckInComboboxPr
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
-          className="flex-1 justify-between bg-secondary border-border font-normal"
+          className="flex-1 justify-between bg-secondary border-input font-normal"
         >
           <span className={value ? "text-foreground" : "text-muted-foreground"}>
             {value ? `${value.name} · ${value.membershipId}` : "Search member by name or ID..."}

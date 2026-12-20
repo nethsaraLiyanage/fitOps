@@ -1,30 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTable, Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { UserPlus, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { TableSearch } from "@/components/shared/TableSearch";
+import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AddMemberDialog, MemberFormValues } from "@/components/members/AddMemberDialog";
+import { MemberActions } from "@/components/members/MemberActions";
 import { MemberPayments } from "@/components/members/MemberPayments";
 import { Member } from "@/components/members/member-data";
 import { useAddMember, useMembersQuery, usePlanFeesQuery, useUpdatePayment } from "@/components/members/use-members";
 import { Payment, PlanFees, currentPayment, formatPeriod } from "@/components/members/payments";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { useIsAdmin } from "@/components/auth/auth-context";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
 
-const buildColumns = (planFees: PlanFees): Column<Member>[] => [
+const buildColumns = (planFees: PlanFees | undefined): Column<Member>[] => [
   {
     key: "membershipId",
     label: "Member ID",
+    sortable: true,
     render: (row) => <span className="font-mono text-xs text-muted-foreground">{row.membershipId}</span>,
   },
   {
     key: "name",
     label: "Member",
+    sortable: true,
     render: (row) => (
       <div>
         <p className="font-medium text-foreground">{row.name}</p>
@@ -33,11 +37,13 @@ const buildColumns = (planFees: PlanFees): Column<Member>[] => [
     ),
   },
   { key: "phone", label: "Phone" },
-  { key: "plan", label: "Plan" },
+  { key: "plan", label: "Plan", sortable: true },
   {
     key: "paymentMethod",
     label: "Payment",
     render: (row) => {
+      // The fee table loads alongside the member list; until it arrives there's no period row to describe.
+      if (!planFees) return <p className="text-foreground">{row.paymentMethod}</p>;
       const payment = currentPayment(row, planFees);
       return (
         <div>
@@ -52,19 +58,22 @@ const buildColumns = (planFees: PlanFees): Column<Member>[] => [
   {
     key: "status",
     label: "Status",
+    sortable: true,
     render: (row) => <StatusBadge status={row.status} />,
   },
-  { key: "joined", label: "Joined" },
+  { key: "joined", label: "Joined", sortable: true },
 ];
 
 const MemberProfile = ({
   member,
   planFees,
   onUpdatePayment,
+  readOnly,
 }: {
   member: Member;
   planFees: PlanFees;
   onUpdatePayment: (period: string, patch: Partial<Payment>) => void;
+  readOnly: boolean;
 }) => (
   <div className="space-y-6">
     <div className="flex items-center gap-4">
@@ -72,7 +81,7 @@ const MemberProfile = ({
         {member.name.split(" ").map((n) => n[0]).join("")}
       </div>
       <div>
-        <h3 className="text-lg font-semibold text-foreground">{member.name}</h3>
+        <h3 className="text-base font-semibold text-foreground">{member.name}</h3>
         <p className="text-sm text-muted-foreground">{member.email}</p>
         <p className="text-xs font-mono text-muted-foreground">{member.membershipId}</p>
         <StatusBadge status={member.status} />
@@ -112,13 +121,10 @@ const MemberProfile = ({
             <p className="text-sm font-medium text-foreground">{member.phone}</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm">Edit Member</Button>
-          <Button variant="destructive" size="sm">Suspend</Button>
-        </div>
+        {!readOnly && <MemberActions member={member} />}
       </TabsContent>
       <TabsContent value="payments" className="mt-4">
-        <MemberPayments member={member} planFees={planFees} onUpdate={onUpdatePayment} />
+        <MemberPayments member={member} planFees={planFees} onUpdate={onUpdatePayment} readOnly={readOnly} />
       </TabsContent>
       <TabsContent value="attendance" className="mt-4">
         <p className="text-sm text-muted-foreground">Attendance history will appear here.</p>
@@ -131,10 +137,13 @@ const MemberProfile = ({
 );
 
 const Members = () => {
-  const { data: members = [] } = useMembersQuery();
-  const { data: planFees } = usePlanFeesQuery();
+  const membersQuery = useMembersQuery();
+  const { data: members = [] } = membersQuery;
+  const planFeesQuery = usePlanFeesQuery();
+  const { data: planFees } = planFeesQuery;
   const addMember = useAddMember();
   const updatePaymentMutation = useUpdatePayment(planFees);
+  const isAdmin = useIsAdmin();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "expired">("all");
@@ -144,7 +153,7 @@ const Members = () => {
   // Looked up rather than stored so payment edits show up in the open profile.
   const selectedMember = members.find((m) => m.id === selectedMemberId) ?? null;
 
-  const columns = useMemo(() => buildColumns(planFees ?? {}), [planFees]);
+  const columns = useMemo(() => buildColumns(planFees), [planFees]);
 
   const filtered = members.filter((m) => {
     const q = search.toLowerCase();
@@ -170,41 +179,29 @@ const Members = () => {
     if (requestedMembershipId) setSearchParams({}, { replace: true });
   };
 
-  const handleAdd = (values: MemberFormValues) => {
-    addMember.mutate(values, {
-      onSuccess: (member) => {
-        setAddOpen(false);
-        toast({ title: "Member added", description: `${member.name} · ${member.membershipId}` });
-      },
-      onError: () => {
-        toast({ title: "Could not add member", description: "Please try again.", variant: "destructive" });
-      },
-    });
+  // Resolves once saved; a rejection (say, a NIC already registered) keeps the dialog open with the message.
+  const handleAdd = async (values: MemberFormValues) => {
+    const member = await addMember.mutateAsync(values);
+    toast.success("Member added", { description: `${member.name} · ${member.membershipId}` });
   };
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader
         title="Members"
         description={`${members.length} total members`}
         action={{ label: "Add Member", icon: UserPlus, onClick: () => setAddOpen(true) }}
       />
+      <QueryErrorBanner queries={[membersQuery, planFeesQuery]} />
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search members, NIC or ID..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-secondary border-border"
-          />
-        </div>
+        <TableSearch value={search} onChange={setSearch} placeholder="Search members, NIC or ID…" />
         <div className="flex gap-2">
           {(["all", "active", "expired"] as const).map((f) => (
             <Button
               key={f}
               variant={filter === f ? "default" : "outline"}
+              aria-pressed={filter === f}
               size="sm"
               onClick={() => setFilter(f)}
               className="capitalize"
@@ -216,17 +213,30 @@ const Members = () => {
       </div>
 
       <Dialog open={!!selectedMember} onOpenChange={closeProfile}>
-        <DataTable columns={columns} data={filtered} onRowClick={(member) => setSelectedMemberId(member.id)} />
+        <DataTable
+          columns={columns}
+          data={filtered}
+          loading={membersQuery.isPending}
+          emptyMessage={members.length ? "No members match your search." : "No members yet."}
+          onRowClick={(member) => setSelectedMemberId(member.id)}
+          rowLabel={(member) => `Open ${member.name}'s profile`}
+        />
         <DialogContent className="bg-card border-border max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-foreground">Member Profile</DialogTitle>
+            <DialogDescription className="sr-only">Details, payments and actions for the selected member.</DialogDescription>
           </DialogHeader>
           {selectedMember && planFees && (
             <MemberProfile
               member={selectedMember}
               planFees={planFees}
+              readOnly={!isAdmin}
               onUpdatePayment={(period, patch) =>
-                updatePaymentMutation.mutate({ memberId: selectedMember.id, period, patch })
+                updatePaymentMutation.mutate(
+                  { memberId: selectedMember.id, period, patch },
+                  // The optimistic edit is rolled back; say so instead of silently flipping the toggle back.
+                  { onError: (error) => toast.error("Payment not updated", { description: error.message }) },
+                )
               }
             />
           )}
@@ -234,7 +244,7 @@ const Members = () => {
       </Dialog>
 
       <AddMemberDialog open={addOpen} onOpenChange={setAddOpen} onSubmit={handleAdd} />
-    </DashboardLayout>
+    </>
   );
 };
 

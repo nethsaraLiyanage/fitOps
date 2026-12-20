@@ -3,6 +3,8 @@ import { GymProfile, User } from "../models/index.js";
 import { ApiError } from "../utils/ApiError.js";
 import { UpdateAccountInput, UpdateGymProfileInput, UpdatePasswordInput } from "../schemas/settings.schema.js";
 import { PublicUser } from "./auth.service.js";
+import { signToken } from "./token.service.js";
+import { logActivity } from "./activity.service.js";
 
 const SINGLETON_ID = "singleton";
 
@@ -35,12 +37,13 @@ export async function getGymProfile() {
   return toClientProfile(created);
 }
 
-export async function updateGymProfile(input: UpdateGymProfileInput) {
+export async function updateGymProfile(input: UpdateGymProfileInput, actorId?: string) {
   const updated = await GymProfile.findByIdAndUpdate(
     SINGLETON_ID,
     { _id: SINGLETON_ID, ...input },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
+  await logActivity("settings.gym_updated", "Gym profile updated", actorId);
 
   return toClientProfile(updated);
 }
@@ -55,7 +58,8 @@ export async function updateAccount(userId: string, input: UpdateAccountInput): 
   return { id: String(user._id), name: user.name, email: user.email, role: user.role };
 }
 
-export async function updatePassword(userId: string, input: UpdatePasswordInput): Promise<void> {
+/** Returns a fresh token for the caller; every token issued before the change stops working. */
+export async function updatePassword(userId: string, input: UpdatePasswordInput): Promise<{ token: string }> {
   const user = await User.findById(userId);
   if (!user) throw ApiError.unauthorized("Account no longer exists.");
 
@@ -67,5 +71,8 @@ export async function updatePassword(userId: string, input: UpdatePasswordInput)
   }
 
   user.passwordHash = await bcrypt.hash(input.newPassword, 10);
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   await user.save();
+
+  return { token: signToken({ sub: String(user._id), role: user.role, ver: user.tokenVersion }) };
 }

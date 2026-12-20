@@ -3,13 +3,17 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Zap, Eye, EyeOff, AlertCircle, LogIn } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, LogIn } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/auth-context";
 
-/** Seeded by the backend's seed script — see server/src/seed/data/users.ts. */
+/**
+ * Seeded by the backend's seed script — see server/src/seed/data/users.ts. Shown only in local development:
+ * on a deployment these would hand anyone the administrator login.
+ */
+const SHOW_DEMO_ACCOUNTS = import.meta.env.DEV;
 const DEMO_ACCOUNTS = [
   { email: "admin@fitops.lk", password: "admin123", role: "Administrator" },
   { email: "staff@fitops.lk", password: "staff123", role: "Staff" },
@@ -57,11 +61,9 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-            <Zap className="h-6 w-6 text-primary-foreground" />
-          </div>
+          <img src="/logo.png" alt="" className="h-32 w-auto sm:h-40" />
           <div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">FitOps</h1>
+            <h1 className="sr-only">fitOps</h1>
             <p className="text-sm text-muted-foreground mt-1">Sign in to manage your gym.</p>
           </div>
         </div>
@@ -92,7 +94,7 @@ const Login = () => {
                         autoComplete="email"
                         placeholder="admin@fitops.lk"
                         {...field}
-                        className="bg-secondary border-border h-11"
+                        className="bg-secondary border-input h-11"
                       />
                     </FormControl>
                     <FormMessage />
@@ -114,14 +116,14 @@ const Login = () => {
                           autoComplete="current-password"
                           placeholder="••••••••"
                           {...field}
-                          className="bg-secondary border-border h-11 pr-11"
+                          className="bg-secondary border-input h-11 pr-11"
                         />
                       </FormControl>
                       <button
                         type="button"
                         onClick={() => setShowPassword((visible) => !visible)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -131,23 +133,25 @@ const Login = () => {
                 )}
               />
 
-              <Button type="submit" className="w-full h-11">
+              <Button type="submit" className="w-full h-11" disabled={form.formState.isSubmitting}>
                 <LogIn className="h-4 w-4" />
-                Sign In
+                {form.formState.isSubmitting ? "Signing in…" : "Sign In"}
               </Button>
             </form>
           </Form>
         </div>
 
-        <div className="glass-card p-4 text-xs text-muted-foreground space-y-1">
-          <p className="text-foreground font-medium">Demo accounts</p>
-          {DEMO_ACCOUNTS.map((account) => (
-            <p key={account.email}>
-              <span className="font-mono">{account.email}</span> · <span className="font-mono">{account.password}</span>{" "}
-              ({account.role})
-            </p>
-          ))}
-        </div>
+        {SHOW_DEMO_ACCOUNTS && (
+          <div className="glass-card p-4 text-xs text-muted-foreground space-y-1">
+            <p className="text-foreground font-medium">Demo accounts</p>
+            {DEMO_ACCOUNTS.map((account) => (
+              <p key={account.email}>
+                <span className="font-mono">{account.email}</span> · <span className="font-mono">{account.password}</span>{" "}
+                ({account.role})
+              </p>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

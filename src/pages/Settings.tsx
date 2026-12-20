@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -9,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CreditCard, Users2, Globe, Lock } from "lucide-react";
-import { useAuth } from "@/components/auth/auth-context";
+import { useAuth, useIsAdmin } from "@/components/auth/auth-context";
 import {
   AccountValues,
   GymProfileValues,
@@ -26,13 +25,21 @@ import {
 } from "@/components/settings/use-settings";
 import { ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { useSearchParams } from "react-router-dom";
 
-const inputClass = "bg-secondary border-border";
+// border-input, not border-border: a field's outline must be visible (3:1), a card's divider needn't be.
+const inputClass = "bg-secondary border-input";
 
 const Settings = () => {
   const { user } = useAuth();
-  const { data: gymProfile } = useGymProfileQuery();
+  const gymProfileQuery = useGymProfileQuery();
+  const { data: gymProfile } = gymProfileQuery;
   const updateGymProfile = useUpdateGymProfile();
+  const isAdmin = useIsAdmin();
+  // ?tab=account lets the header's Profile item land on the account form.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get("tab") ?? "gym";
   const updateAccount = useUpdateAccount();
   const updatePassword = useUpdatePassword();
 
@@ -115,10 +122,11 @@ const Settings = () => {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <PageHeader title="Settings" description="Manage your gym and account settings" />
+      <QueryErrorBanner queries={[gymProfileQuery]} />
 
-      <Tabs defaultValue="gym" className="space-y-6">
+      <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "gym" ? {} : { tab: value }, { replace: true })} className="space-y-6">
         <TabsList className="bg-secondary">
           <TabsTrigger value="gym">Gym Profile</TabsTrigger>
           <TabsTrigger value="account">Account</TabsTrigger>
@@ -127,16 +135,17 @@ const Settings = () => {
 
         <TabsContent value="gym">
           <div className="glass-card p-6 max-w-2xl space-y-6">
-            <h3 className="text-lg font-semibold text-foreground">Gym Profile</h3>
+            <h3 className="text-base font-semibold text-foreground">Gym Profile</h3>
             <Form {...gymForm}>
               <form onSubmit={gymForm.handleSubmit(handleGymSubmit)} className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {!isAdmin && <p className="text-sm text-muted-foreground">Only an administrator can change the gym profile.</p>}
+                <fieldset disabled={!isAdmin} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField
                     control={gymForm.control}
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Gym Name</FormLabel>
+                        <FormLabel>Gym Name</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -147,7 +156,7 @@ const Settings = () => {
                     name="phone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Phone</FormLabel>
+                        <FormLabel>Phone</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -158,7 +167,7 @@ const Settings = () => {
                     name="address"
                     render={({ field }) => (
                       <FormItem className="sm:col-span-2">
-                        <FormLabel className="text-muted-foreground">Address</FormLabel>
+                        <FormLabel>Address</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -169,7 +178,7 @@ const Settings = () => {
                     name="hours"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Operating Hours</FormLabel>
+                        <FormLabel>Operating Hours</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -180,16 +189,18 @@ const Settings = () => {
                     name="maxCapacity"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Max Capacity</FormLabel>
+                        <FormLabel>Max Capacity</FormLabel>
                         <FormControl><Input {...field} type="number" className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                </div>
-                <Button type="submit" disabled={updateGymProfile.isPending}>
-                  {updateGymProfile.isPending ? "Saving…" : "Save Changes"}
-                </Button>
+                </fieldset>
+                {isAdmin && (
+                  <Button type="submit" disabled={updateGymProfile.isPending}>
+                    {updateGymProfile.isPending ? "Saving…" : "Save Changes"}
+                  </Button>
+                )}
               </form>
             </Form>
           </div>
@@ -197,7 +208,7 @@ const Settings = () => {
 
         <TabsContent value="account">
           <div className="glass-card p-6 max-w-2xl space-y-6">
-            <h3 className="text-lg font-semibold text-foreground">Admin Account</h3>
+            <h3 className="text-base font-semibold text-foreground">Admin Account</h3>
 
             <Form {...accountForm}>
               <form onSubmit={accountForm.handleSubmit(handleAccountSubmit)} className="space-y-6">
@@ -207,7 +218,7 @@ const Settings = () => {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Name</FormLabel>
+                        <FormLabel>Name</FormLabel>
                         <FormControl><Input {...field} className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -218,7 +229,7 @@ const Settings = () => {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-muted-foreground">Email</FormLabel>
+                        <FormLabel>Email</FormLabel>
                         <FormControl><Input {...field} type="email" className={inputClass} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -243,8 +254,9 @@ const Settings = () => {
                       name="currentPassword"
                       render={({ field }) => (
                         <FormItem>
+                          <FormLabel>Current password</FormLabel>
                           <FormControl>
-                            <Input {...field} type="password" placeholder="Current password" className={inputClass} />
+                            <Input {...field} type="password" autoComplete="current-password" placeholder="Current password" className={inputClass} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -255,8 +267,9 @@ const Settings = () => {
                       name="newPassword"
                       render={({ field }) => (
                         <FormItem>
+                          <FormLabel>New password</FormLabel>
                           <FormControl>
-                            <Input {...field} type="password" placeholder="New password" className={inputClass} />
+                            <Input {...field} type="password" autoComplete="new-password" placeholder="New password" className={inputClass} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -280,11 +293,12 @@ const Settings = () => {
               { icon: Users2, title: "Staff & Trainers", desc: "Role-based access for trainers and staff members" },
               { icon: Lock, title: "Subscription Plans", desc: "Create and manage membership pricing tiers" },
             ].map((item) => (
-              <div key={item.title} className="glass-card p-5 opacity-60">
+              // Dashed outline marks these as unavailable; opacity-60 dropped their text to ~2.3:1.
+              <div key={item.title} className="glass-card p-5 border-dashed shadow-none">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary mb-3">
                   <item.icon className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <h4 className="text-sm font-medium text-foreground">{item.title}</h4>
+                <h4 className="text-sm font-semibold text-foreground">{item.title}</h4>
                 <p className="text-xs text-muted-foreground mt-1">{item.desc}</p>
                 <span className="inline-block mt-3 text-xs font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded">
                   Coming Soon
@@ -294,7 +308,7 @@ const Settings = () => {
           </div>
         </TabsContent>
       </Tabs>
-    </DashboardLayout>
+    </>
   );
 };
 

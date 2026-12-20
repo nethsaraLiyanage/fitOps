@@ -1,9 +1,11 @@
 import { Equipment } from "../models/index.js";
 import { ApiError } from "../utils/ApiError.js";
+import { toDayKey } from "../utils/time.js";
 import { AddMaintenanceLogInput, CreateEquipmentInput, UpdateEquipmentStatusInput } from "../schemas/equipment.schema.js";
 import { logActivity } from "./activity.service.js";
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+/** The gym's calendar date, not UTC's (which lags Colombo by a day until 05:30). */
+const todayISO = () => toDayKey(new Date());
 
 const toClientEquipment = (doc: any) => ({
   id: String(doc._id),
@@ -25,8 +27,9 @@ export async function listEquipment() {
   return equipment.map(toClientEquipment);
 }
 
-export async function createEquipment(input: CreateEquipmentInput) {
-  const created = await Equipment.create({ ...input, status: "working", lastMaintenance: todayISO(), maintenanceLogs: [] });
+export async function createEquipment(input: CreateEquipmentInput, actorId?: string) {
+  const created = await Equipment.create({ ...input, status: "working", lastMaintenance: null, maintenanceLogs: [] });
+  await logActivity("equipment.added", `${created.name} added to equipment`, actorId);
   return toClientEquipment(created);
 }
 

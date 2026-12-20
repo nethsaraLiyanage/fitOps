@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adjustStockRequest, createInventoryItemRequest, fetchInventory } from "./inventory-api";
 import { InventoryItem, StockDirection } from "./inventory-data";
 
-export function useInventoryQuery() {
-  return useQuery({ queryKey: ["inventory"], queryFn: fetchInventory });
+export function useInventoryQuery({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: ["inventory"], queryFn: fetchInventory, enabled });
 }
 
 export function useAddInventoryItem() {

@@ -56,7 +56,7 @@ describe("Settings gym profile", () => {
   beforeEach(() => {
     updateGymProfileRequest.mockReset().mockImplementation(async (values) => values);
     updateAccountRequest.mockReset().mockImplementation(async (values) => ({ ...ME, ...values }));
-    updatePasswordRequest.mockReset().mockResolvedValue(undefined);
+    updatePasswordRequest.mockReset().mockResolvedValue({ token: "rotated-token" });
     // Another test file may have left a session behind; AuthProvider reads it on mount.
     window.localStorage.clear();
     window.localStorage.setItem("fitops.token", "test-token");
@@ -97,7 +97,7 @@ describe("Settings account", () => {
   beforeEach(() => {
     updateGymProfileRequest.mockReset().mockImplementation(async (values) => values);
     updateAccountRequest.mockReset().mockImplementation(async (values) => ({ ...ME, ...values }));
-    updatePasswordRequest.mockReset().mockResolvedValue(undefined);
+    updatePasswordRequest.mockReset().mockResolvedValue({ token: "rotated-token" });
     // Another test file may have left a session behind; AuthProvider reads it on mount.
     window.localStorage.clear();
     window.localStorage.setItem("fitops.token", "test-token");
@@ -161,6 +161,8 @@ describe("Settings account", () => {
 
     await waitFor(() => expect(updatePasswordRequest).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(current).toHaveValue(""));
+    // The change signs out other sessions; this one carries on with the token the server handed back.
+    expect(window.localStorage.getItem("fitops.token")).toBe("rotated-token");
   });
 
   it("keeps the typed values when the server rejects the current password", async () => {

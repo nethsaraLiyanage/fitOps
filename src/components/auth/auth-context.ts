@@ -16,6 +16,11 @@ export type AuthContextValue = {
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Mirrors the server's requireRole("Administrator") routes, so Staff don't see controls the API will refuse. */
+export function useIsAdmin() {
+  return useAuth().user?.role === "Administrator";
+}
+
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) throw new Error("useAuth must be used inside <AuthProvider>");

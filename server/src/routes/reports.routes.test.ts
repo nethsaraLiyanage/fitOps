@@ -23,7 +23,7 @@ describe("reports routes", () => {
     Member.create({
       membershipId,
       name: `Member ${membershipId}`,
-      nic: "990000000V",
+      nic: `NIC-${membershipId}`,
       email: `${membershipId.toLowerCase()}@example.com`,
       phone: "0770000000",
       joined,
@@ -87,7 +87,7 @@ describe("reports routes", () => {
     const member = await makeMember("GYM-0001", "2026-01-01");
 
     // 14 check-ins inside the most recent week, none earlier.
-    const recent = Array.from({ length: 14 }, () => ({ memberId: member._id, checkIn: daysAgo(2), checkOut: null }));
+    const recent = Array.from({ length: 14 }, () => ({ memberId: member._id, checkIn: daysAgo(2), checkOut: daysAgo(2) }));
     await AttendanceRecord.create(recent);
 
     const { attendanceTrend } = await getSummary();
@@ -102,11 +102,11 @@ describe("reports routes", () => {
     const sevenDaysAgo = daysAgo(7);
 
     await AttendanceRecord.create([
-      { memberId: member._id, checkIn: sevenDaysAgo, checkOut: null },
-      { memberId: member._id, checkIn: sevenDaysAgo, checkOut: null },
+      { memberId: member._id, checkIn: sevenDaysAgo, checkOut: sevenDaysAgo },
+      { memberId: member._id, checkIn: sevenDaysAgo, checkOut: sevenDaysAgo },
       // Today is in progress, so these must not count towards today's weekday.
-      { memberId: member._id, checkIn: daysAgo(0), checkOut: null },
-      { memberId: member._id, checkIn: daysAgo(0), checkOut: null },
+      { memberId: member._id, checkIn: daysAgo(0), checkOut: daysAgo(0) },
+      { memberId: member._id, checkIn: daysAgo(0), checkOut: daysAgo(0) },
       { memberId: member._id, checkIn: daysAgo(0), checkOut: null },
     ]);
 
@@ -136,11 +136,14 @@ describe("reports routes", () => {
   });
 
   it("exports members as a downloadable CSV with an outstanding-balance column", async () => {
-    await makeMember("GYM-0001", "2026-02-10", {
+    await makeMember("GYM-0001", "2020-02-10", {
       name: "Sarah Connor",
+      plan: "Premium",
       payments: [
-        { period: "2026-08", amount: 6500, status: "paid", verified: true, paidOn: "2026-08-05" },
-        { period: "2026-09", amount: 6500, status: "pending", verified: false, paidOn: null },
+        { period: monthKey(0), amount: 6500, status: "paid", verified: true, paidOn: `${monthKey(0)}-05` },
+        { period: monthKey(1), amount: 6500, status: "pending", verified: false, paidOn: null },
+        // Long out of the billing window: not counted, exactly as the members page doesn't show it.
+        { period: "2021-01", amount: 6500, status: "overdue", verified: false, paidOn: null },
       ],
     });
 
@@ -154,7 +157,39 @@ describe("reports routes", () => {
     expect(header).toContain("Membership ID,Name,NIC");
     expect(header.trim().endsWith("Outstanding")).toBe(true);
     expect(row).toContain("Sarah Connor");
-    expect(row.trim().endsWith("6500")).toBe(true); // only the unpaid period counts
+    // Last month's pending bill plus the month before, which has no record and so is owed at the plan fee.
+    expect(row.trim().endsWith("13000")).toBe(true);
+  });
+
+  it("neutralizes spreadsheet formulas in exported text", async () => {
+    await makeMember("GYM-0001", "2026-02-10", { name: "=HYPERLINK(\"http://evil.example\",\"x\")" });
+
+    const res = await request(app).get("/api/reports/export/members.csv").set(auth());
+
+    const row = res.text.trim().split("\n")[1];
+    expect(row).toContain(`"'=HYPERLINK(`);
+    expect(row).not.toMatch(/(^|,)"?=/);
+  });
+
+  it("doesn't count months before the member joined as owed", async () => {
+    await makeMember("GYM-0001", `${monthKey(0)}-02`, { name: "New Member", plan: "Premium", payments: [] });
+
+    const res = await request(app).get("/api/reports/export/members.csv").set(auth());
+    expect(res.text.trim().split("\n")[1].trim().endsWith(",6500")).toBe(true);
+  });
+
+  it("exports attendance for the requested number of days", async () => {
+    const member = await makeMember("GYM-0001", "2026-01-01");
+    await AttendanceRecord.create([
+      { memberId: member._id, checkIn: daysAgo(5), checkOut: daysAgo(5) },
+      { memberId: member._id, checkIn: daysAgo(40), checkOut: daysAgo(40) },
+    ]);
+    const rows = async (query: string) =>
+      (await request(app).get(`/api/reports/export/attendance.csv${query}`).set(auth())).text.trim().split("\n").length - 1;
+
+    expect(await rows("?days=30")).toBe(1);
+    expect(await rows("")).toBe(2); // the 90-day default
+    expect((await request(app).get("/api/reports/export/attendance.csv?days=0").set(auth())).status).toBe(400);
   });
 
   it("exports attendance rows with a computed duration and a blank check-out for open sessions", async () => {

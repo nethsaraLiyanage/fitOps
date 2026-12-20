@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EQUIPMENT_CATEGORY_PRESETS, EQUIPMENT_CONDITIONS } from "./equipment-data";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 export const equipmentFormSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Max 100 characters"),
@@ -26,7 +28,7 @@ const defaultValues: EquipmentFormValues = {
 interface AddEquipmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: EquipmentFormValues) => void;
+  onSubmit: (values: EquipmentFormValues) => Promise<unknown>;
 }
 
 export function AddEquipmentDialog({ open, onOpenChange, onSubmit }: AddEquipmentDialogProps) {
@@ -40,10 +42,7 @@ export function AddEquipmentDialog({ open, onOpenChange, onSubmit }: AddEquipmen
     }
   }, [open, form]);
 
-  const handleSubmit = (values: EquipmentFormValues) => {
-    onSubmit(values);
-    onOpenChange(false);
-  };
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, open);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -115,9 +114,10 @@ export function AddEquipmentDialog({ open, onOpenChange, onSubmit }: AddEquipmen
                 <FormMessage />
               </FormItem>
             )} />
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit">Add Equipment</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Add Equipment</Button>
             </DialogFooter>
           </form>
         </Form>

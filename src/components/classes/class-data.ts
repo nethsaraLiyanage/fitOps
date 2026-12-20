@@ -1,4 +1,5 @@
 import { ClassFormValues, DAYS } from "./AddClassDialog";
+import { gymDayKey, gymParts } from "@/lib/gym-time";
 
 export type TrainingClass = ClassFormValues & { id: string; booked: number };
 
@@ -32,8 +33,12 @@ export const DISCIPLINE_PRESETS = [
   "MMA",
 ] as const;
 
+/**
+ * A difficulty ramp, easiest to hardest. Beginner used to be brand red, the same as Sparring's danger red, so the
+ * two easiest-to-confuse levels looked identical.
+ */
 export const levelStyles: Record<string, string> = {
-  Beginner: "bg-primary/15 text-primary border-primary/30",
+  Beginner: "bg-success/15 text-success border-success/30",
   Intermediate: "bg-info/15 text-info border-info/30",
   Advanced: "bg-warning/15 text-warning border-warning/30",
   Sparring: "bg-destructive/15 text-destructive border-destructive/30",
@@ -41,7 +46,7 @@ export const levelStyles: Record<string, string> = {
 
 export const statusStyles: Record<SessionStatus, string> = {
   Completed: "status-active",
-  Scheduled: "bg-info/15 text-info",
+  Scheduled: "status-info",
   Cancelled: "status-critical",
 };
 
@@ -57,11 +62,11 @@ export function fmt(time: string) {
   return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
-/** DAYS starts on Monday, getDay() starts on Sunday. */
-export const todayKey = (from = new Date()) => DAYS[(from.getDay() + 6) % 7];
+/** Today's weekday at the gym, in DAYS' Monday-first order. */
+export const todayKey = (from = new Date()) => DAYS[gymParts(from).weekday];
 
-export const todayDate = (from = new Date()) =>
-  `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}-${String(from.getDate()).padStart(2, "0")}`;
+/** Today's date at the gym — the same key the server stamps on sessions. */
+export const todayDate = (from = new Date()) => gymDayKey(from);
 
 export type TodaySession = {
   key: string;

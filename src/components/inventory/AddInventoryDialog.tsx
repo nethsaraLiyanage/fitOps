@@ -7,6 +7,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DialogError } from "@/components/shared/DialogError";
+import { useDialogSubmit } from "@/components/shared/useDialogSubmit";
 
 export const inventorySchema = z.object({
   name: z.string().trim().min(1, "Item name is required").max(100, "Max 100 characters"),
@@ -27,7 +29,7 @@ export type InventoryFormValues = {
 interface AddInventoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: InventoryFormValues) => void;
+  onSubmit: (values: InventoryFormValues) => Promise<unknown>;
 }
 
 const defaults: InventoryFormValues = {
@@ -44,6 +46,8 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
     defaultValues: defaults,
   });
 
+  const { submit: handleSubmit, error } = useDialogSubmit(onSubmit, onOpenChange, open);
+
   useEffect(() => {
     if (open) form.reset(defaults);
   }, [open, form]);
@@ -56,7 +60,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
           <DialogDescription>Track a new item and its restock threshold.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -65,7 +69,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                   <FormItem className="sm:col-span-2">
                     <FormLabel>Item Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Protein Powder (Whey)" {...field} className="bg-secondary border-border" />
+                      <Input placeholder="Protein Powder (Whey)" {...field} className="bg-secondary border-input" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -79,7 +83,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                     <FormLabel>Category</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-secondary border-border">
+                        <SelectTrigger className="bg-secondary border-input">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -102,7 +106,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                   <FormItem>
                     <FormLabel>Supplier</FormLabel>
                     <FormControl>
-                      <Input placeholder="FitGear Ltd." {...field} className="bg-secondary border-border" />
+                      <Input placeholder="FitGear Ltd." {...field} className="bg-secondary border-input" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -115,7 +119,7 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                   <FormItem>
                     <FormLabel>Current Stock</FormLabel>
                     <FormControl>
-                      <Input type="number" min={0} {...field} className="bg-secondary border-border" />
+                      <Input type="number" min={0} {...field} className="bg-secondary border-input" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -128,18 +132,19 @@ export function AddInventoryDialog({ open, onOpenChange, onSubmit }: AddInventor
                   <FormItem>
                     <FormLabel>Minimum Stock</FormLabel>
                     <FormControl>
-                      <Input type="number" min={0} {...field} className="bg-secondary border-border" />
+                      <Input type="number" min={0} {...field} className="bg-secondary border-input" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
+            <DialogError message={error} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Add Item</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Add Item</Button>
             </DialogFooter>
           </form>
         </Form>

@@ -4,17 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FitOps — Gym Management</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0d0f12" />
+    <script>
+      // Apply the saved theme (see THEME_STORAGE_KEY in App.tsx) before first paint, so a reload doesn't flash
+      // the light palette while React starts. Dark unless the user chose otherwise.
+      (function () {
+        try {
+          var saved = localStorage.getItem("fitops.theme") || "dark";
+          var dark = saved === "dark" || (saved === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.add(dark ? "dark" : "light");
+        } catch (e) {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
     <meta name="description" content="FitOps — gym membership, payments and class management." />
     <meta name="author" content="FitOps" />
 
     <meta property="og:title" content="FitOps — Gym Management" />
     <meta property="og:description" content="FitOps — gym membership, payments and class management." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+    <meta property="og:image" content="/logo.png" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@Lovable" />
-    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+    <meta name="twitter:image" content="/logo.png" />
   </head>
 
   <body>

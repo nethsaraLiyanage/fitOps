@@ -8,18 +8,24 @@ import {
   heatColor,
 } from "./attendance-data";
 
-const record = (checkIn: string, checkOut: string | null): AttendanceRecord => ({
+const record = (checkIn: string, checkOut: string | null, autoClosed = false): AttendanceRecord => ({
   id: "1",
   memberId: "m1",
   memberName: "Sarah Connor",
   membershipId: "GYM-0001",
   checkIn,
   checkOut,
+  source: "manual",
+  autoClosed,
 });
 
 describe("formatDuration", () => {
   it("reports an open session as 'In gym'", () => {
     expect(formatDuration(record("2026-09-03T06:30:00.000Z", null))).toBe("In gym");
+  });
+
+  it("doesn't invent a duration for a visit the system closed", () => {
+    expect(formatDuration(record("2026-09-03T06:30:00.000Z", "2026-09-03T06:30:00.000Z", true))).toBe("No check-out");
   });
 
   it("formats hours and minutes", () => {
@@ -75,13 +81,13 @@ describe("heatColor", () => {
     const busiest = busiestCount(rows);
 
     expect(busiest).toBe(20);
-    expect(heatColor(0, busiest)).toBe("bg-secondary");
-    expect(heatColor(2, busiest)).toBe("bg-primary/20");
-    expect(heatColor(20, busiest)).toBe("bg-primary");
+    expect(heatColor(0, busiest)).toBe("bg-secondary text-muted-foreground");
+    expect(heatColor(2, busiest)).toBe("bg-heat/20 text-foreground");
+    expect(heatColor(20, busiest)).toBe("bg-heat text-heat-foreground");
   });
 
   it("stays neutral when nothing has been recorded", () => {
-    expect(heatColor(0, 0)).toBe("bg-secondary");
+    expect(heatColor(0, 0)).toBe("bg-secondary text-muted-foreground");
     expect(busiestCount([])).toBe(0);
   });
 });

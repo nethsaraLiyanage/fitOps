@@ -1,6 +1,5 @@
 import { Users, Dumbbell, Package, UserCheck, ShieldAlert } from "lucide-react";
 import { KpiCard } from "@/components/shared/KpiCard";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { UnverifiedPaymentsCard } from "@/components/members/UnverifiedPaymentsCard";
 import { TodaySessionsCard } from "@/components/classes/TodaySessionsCard";
 import { useMembersQuery, usePlanFeesQuery } from "@/components/members/use-members";
@@ -13,32 +12,26 @@ import { activityStyle, relativeTime } from "@/components/activity/activity-data
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
-
-type ChartTooltipProps = {
-  active?: boolean;
-  label?: string | number;
-  payload?: { value?: number | string }[];
-};
-
-const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="glass-card px-3 py-2">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-semibold text-foreground">{payload[0].value}</p>
-      </div>
-    );
-  }
-  return null;
-};
+import { QueryErrorBanner } from "@/components/shared/QueryErrorBanner";
+import { useAuth } from "@/components/auth/auth-context";
+import { axisTick, chartGrid, chartSeries } from "@/components/shared/chart-theme";
+import { ChartTooltip } from "@/components/shared/ChartTooltip";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 const Index = () => {
-  const { data: members = [] } = useMembersQuery();
-  const { data: planFees } = usePlanFeesQuery();
-  const { data: equipment = [] } = useEquipmentQuery();
-  const { data: inventory = [] } = useInventoryQuery();
-  const { data: summary } = useReportsSummaryQuery();
-  const { data: activity = [] } = useActivityQuery();
+  const { user } = useAuth();
+  const membersQuery = useMembersQuery();
+  const { data: members = [] } = membersQuery;
+  const planFeesQuery = usePlanFeesQuery();
+  const { data: planFees } = planFeesQuery;
+  const equipmentQuery = useEquipmentQuery();
+  const { data: equipment = [] } = equipmentQuery;
+  const inventoryQuery = useInventoryQuery();
+  const { data: inventory = [] } = inventoryQuery;
+  const summaryQuery = useReportsSummaryQuery();
+  const { data: summary } = summaryQuery;
+  const activityQuery = useActivityQuery();
+  const { data: activity = [] } = activityQuery;
   const unverified = planFees ? unverifiedThisMonth(members, planFees) : [];
 
   const workingEquipment = equipment.filter((e) => e.status === "working").length;
@@ -53,16 +46,20 @@ const Index = () => {
   const joinedThisMonth = membershipData.at(-1)?.new ?? 0;
 
   return (
-    <DashboardLayout>
+    <>
+      {/* The shared header, so the dashboard's title lines up with every other page's. */}
+      <PageHeader
+        title="Dashboard"
+        description={`Welcome back${user ? `, ${user.name.split(" ")[0]}` : ""}. Here's your gym overview.`}
+      />
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">Welcome back, Admin. Here's your gym overview.</p>
-        </div>
+
+        <QueryErrorBanner queries={[membersQuery, planFeesQuery, equipmentQuery, inventoryQuery, summaryQuery, activityQuery]} />
 
         {/* KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           <KpiCard
+            loading={membersQuery.isPending}
             title="Total Members"
             value={members.length}
             change={joinedThisMonth > 0 ? `+${joinedThisMonth} joined this month` : "No new signups this month"}
@@ -70,6 +67,7 @@ const Index = () => {
             icon={Users}
           />
           <KpiCard
+            loading={membersQuery.isPending}
             title="Active Members"
             value={activeMembers}
             change={`${activeRate}% active rate`}
@@ -77,6 +75,7 @@ const Index = () => {
             icon={UserCheck}
           />
           <KpiCard
+            loading={membersQuery.isPending || planFeesQuery.isPending}
             title="Unverified Payments"
             value={unverified.length}
             change={
@@ -89,6 +88,7 @@ const Index = () => {
             iconColor={unverified.length ? "bg-warning/10" : undefined}
           />
           <KpiCard
+            loading={equipmentQuery.isPending}
             title="Equipment Status"
             value={`${workingEquipment}/${equipment.length}`}
             change={equipmentNeedingAttention > 0 ? `${equipmentNeedingAttention} needs attention` : "All working"}
@@ -97,39 +97,40 @@ const Index = () => {
             iconColor={equipmentNeedingAttention > 0 ? "bg-warning/10" : undefined}
           />
           <KpiCard
+            loading={inventoryQuery.isPending}
             title="Low Inventory"
             value={lowInventoryCount}
             change={lowInventoryCount > 0 ? "Items need restocking" : "All stocked"}
             changeType={lowInventoryCount > 0 ? "negative" : "positive"}
             icon={Package}
-            iconColor={lowInventoryCount > 0 ? "bg-destructive/10" : undefined}
+            iconColor={lowInventoryCount > 0 ? "bg-warning/10" : undefined}
           />
         </div>
 
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="glass-card p-5">
-            <h3 className="text-sm font-medium text-foreground mb-4">Membership Growth</h3>
+            <h3 className="text-base font-semibold text-foreground mb-4">Membership Growth</h3>
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={membershipData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 13%, 16%)" />
-                <XAxis dataKey="month" tick={{ fill: "hsl(215, 14%, 50%)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "hsl(215, 14%, 50%)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Line type="monotone" dataKey="total" stroke="hsl(0, 74%, 50%)" strokeWidth={2} dot={{ fill: "hsl(0, 74%, 50%)", r: 4 }} activeDot={{ r: 6 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
+                <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} />
+                <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                <Tooltip content={<ChartTooltip />} />
+                <Line type="monotone" dataKey="total" name="Members" stroke={chartSeries(1)} strokeWidth={2} dot={{ fill: chartSeries(1), r: 4 }} activeDot={{ r: 6 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
 
           <div className="glass-card p-5">
-            <h3 className="text-sm font-medium text-foreground mb-4">Average Daily Attendance</h3>
+            <h3 className="text-base font-semibold text-foreground mb-4">Average Daily Attendance</h3>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={attendanceData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 13%, 16%)" />
-                <XAxis dataKey="day" tick={{ fill: "hsl(215, 14%, 50%)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "hsl(215, 14%, 50%)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="checkins" fill="hsl(217, 91%, 60%)" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
+                <XAxis dataKey="day" tick={axisTick} axisLine={false} tickLine={false} />
+                <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                <Tooltip content={<ChartTooltip />} />
+                <Bar dataKey="checkins" name="Check-ins" fill={chartSeries(2)} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -142,7 +143,7 @@ const Index = () => {
           <TodaySessionsCard />
 
           <div className="glass-card p-5">
-            <h3 className="text-sm font-medium text-foreground mb-4">Recent Activity</h3>
+            <h3 className="text-base font-semibold text-foreground mb-4">Recent Activity</h3>
             {activity.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing has happened yet today.</p>
             ) : (
@@ -166,7 +167,7 @@ const Index = () => {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 };
 

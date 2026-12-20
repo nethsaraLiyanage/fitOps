@@ -1,3 +1,5 @@
+import { gymDayKey, gymMonthKey, gymParts } from "@/lib/gym-time";
+
 export type PaymentMethod = "Monthly" | "Annual";
 export type PaymentStatus = "paid" | "pending" | "overdue";
 
@@ -14,6 +16,8 @@ export type PayingMember = {
   plan: string;
   paymentMethod: PaymentMethod;
   payments: Payment[];
+  /** YYYY-MM-DD. Months before it aren't billed, so they aren't shown as owed. */
+  joined?: string;
 };
 
 /** The plan fee table, as served by GET /api/members/plan-fees. */
@@ -25,20 +29,21 @@ export const PAYMENT_STATUSES: PaymentStatus[] = ["paid", "pending", "overdue"];
 /** Monthly plans show this many past periods, newest first. */
 export const MONTHLY_HISTORY_LENGTH = 3;
 
+/** 0 when the fee table hasn't loaded or doesn't know the plan, rather than throwing mid-render. */
 export const feeFor = (plan: string, method: PaymentMethod, planFees: PlanFees) =>
-  (planFees[plan] ?? planFees.Basic)[method];
+  planFees[plan]?.[method] ?? planFees.Basic?.[method] ?? 0;
 
-export const todayISO = () => new Date().toISOString().slice(0, 10);
+/** The gym's date as YYYY-MM-DD. toISOString() gave the UTC date, a day behind in Colombo until 05:30. */
+export const todayISO = (from = new Date()) => gymDayKey(from);
 
-const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
 /** The last N month keys, newest first — e.g. ["2026-07", "2026-06", "2026-05"]. */
 export function recentMonths(count = MONTHLY_HISTORY_LENGTH, from = new Date()): string[] {
-  return Array.from({ length: count }, (_, i) => monthKey(new Date(from.getFullYear(), from.getMonth() - i, 1)));
+  return Array.from({ length: count }, (_, i) => gymMonthKey(from, i));
 }
 
 export const currentPeriod = (method: PaymentMethod, from = new Date()) =>
-  method === "Monthly" ? monthKey(from) : String(from.getFullYear());
+  method === "Monthly" ? gymMonthKey(from) : String(gymParts(from).year);
 
 export function formatPeriod(period: string) {
   const [year, month] = period.split("-").map(Number);
@@ -50,13 +55,16 @@ export const formatAmount = (amount: number) => `Rs ${amount.toLocaleString()}`;
 
 /**
  * The payment rows to show for a member: the past three months for monthly
- * plans, the current year for annual ones. Periods with no record yet show up
- * as unpaid placeholders so they can still be updated and verified.
+ * plans (not reaching back before they joined), the current year for annual
+ * ones. Periods with no record yet show up as unpaid placeholders so they can
+ * still be updated and verified. Mirrors billingPeriods() on the server, which
+ * the CSV's Outstanding column uses.
  */
 export function visiblePayments(member: PayingMember, planFees: PlanFees, from = new Date()): Payment[] {
+  const joinedMonth = member.joined?.slice(0, 7) ?? "";
   const periods =
     member.paymentMethod === "Monthly"
-      ? recentMonths(MONTHLY_HISTORY_LENGTH, from)
+      ? recentMonths(MONTHLY_HISTORY_LENGTH, from).filter((period, i) => i === 0 || period >= joinedMonth)
       : [currentPeriod(member.paymentMethod, from)];
 
   return periods.map(

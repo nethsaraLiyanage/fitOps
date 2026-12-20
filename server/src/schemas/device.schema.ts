@@ -29,6 +29,12 @@ const punchTimeSchema = z
     /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})?$/,
     "Use an ISO timestamp, e.g. 2026-10-22T07:45:00",
   )
+  // A date that doesn't exist, like 2026-02-31, would otherwise roll over silently into March.
+  .refine((value) => {
+    const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+    const check = new Date(Date.UTC(y, m - 1, d));
+    return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d;
+  }, "Not a real date")
   .transform((value) => new Date(value.replace(" ", "T")))
   .refine((date) => !Number.isNaN(date.getTime()), "Not a valid date");
 

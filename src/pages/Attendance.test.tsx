@@ -5,6 +5,7 @@ import Attendance from "./Attendance";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { TestQueryProvider } from "@/test/render-with-providers";
 import { initialMembers } from "@/components/members/member-data";
+import { ApiError } from "@/lib/api-client";
 
 const { RECORDS, HEATMAP, checkInRequest, checkOutRequest } = vi.hoisted(() => {
   const at = (hour: number, minute: number) => new Date(2026, 8, 3, hour, minute).toISOString();
@@ -106,8 +107,24 @@ describe("Attendance", () => {
     await waitFor(() => expect(checkInButton).not.toBeDisabled());
     fireEvent.click(checkInButton);
 
-    await waitFor(() => expect(checkInRequest).toHaveBeenCalledWith("7"));
+    await waitFor(() => expect(checkInRequest).toHaveBeenCalledWith("7", false));
     await waitFor(() => expect(screen.getByText("GYM-0007")).toBeInTheDocument());
+  });
+
+  it("asks before checking in an expired member and retries with an override", async () => {
+    checkInRequest.mockRejectedValueOnce(new ApiError(409, "David Kim's membership has expired.", "MEMBERSHIP_EXPIRED"));
+    renderPage();
+    await screen.findByText("Sarah Connor");
+
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.change(await screen.findByPlaceholderText(/Name, email, NIC/), { target: { value: "David" } });
+    fireEvent.click(await screen.findByText("David Kim"));
+    const checkInButton = screen.getByRole("button", { name: "Check In" });
+    await waitFor(() => expect(checkInButton).not.toBeDisabled());
+    fireEvent.click(checkInButton);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Check in anyway" }));
+    await waitFor(() => expect(checkInRequest).toHaveBeenLastCalledWith("7", true));
   });
 
   it("keeps the Check In button disabled until a member is picked", async () => {

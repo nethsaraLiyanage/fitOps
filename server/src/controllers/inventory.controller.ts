@@ -9,7 +9,7 @@ export const listInventoryHandler = asyncHandler(async (_req: Request, res: Resp
 });
 
 export const createInventoryItemHandler = asyncHandler(async (req: Request, res: Response) => {
-  const created = await inventoryService.createInventoryItem(req.body as CreateInventoryItemInput);
+  const created = await inventoryService.createInventoryItem(req.body as CreateInventoryItemInput, actorId(req));
   res.status(201).json(created);
 });
 

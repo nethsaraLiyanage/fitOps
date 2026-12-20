@@ -6,6 +6,8 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ["Administrator", "Staff"], required: true },
+    /** Bumped on a password change; tokens carrying an older version are rejected, signing out other sessions. */
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

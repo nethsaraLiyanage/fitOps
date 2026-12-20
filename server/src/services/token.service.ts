@@ -4,6 +4,8 @@ import { env } from "../config/env.js";
 export type TokenPayload = {
   sub: string;
   role: string;
+  /** The user's tokenVersion when this token was issued. Absent on tokens minted before versioning, read as 0. */
+  ver?: number;
 };
 
 export function signToken(payload: TokenPayload): string {

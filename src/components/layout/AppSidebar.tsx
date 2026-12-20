@@ -1,16 +1,6 @@
-import {
-  LayoutDashboard,
-  Users,
-  Dumbbell,
-  Package,
-  CalendarCheck,
-  BarChart3,
-  Settings,
-  ChevronLeft,
-  Zap,
-  Activity,
-} from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
+import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import {
   Sidebar,
@@ -24,33 +14,30 @@ import {
   SidebarFooter,
   useSidebar,
 } from "@/components/ui/sidebar";
-
-const navItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Members", url: "/members", icon: Users },
-  { title: "Equipment", url: "/equipment", icon: Dumbbell },
-  { title: "Inventory", url: "/inventory", icon: Package },
-  { title: "Attendance", url: "/attendance", icon: CalendarCheck },
-  { title: "Classes", url: "/classes", icon: Activity },
-  { title: "Reports", url: "/reports", icon: BarChart3 },
-  { title: "Settings", url: "/settings", icon: Settings },
-];
+import { navItems } from "./nav-items";
 
 export function AppSidebar() {
-  const { state, toggleSidebar } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar();
   const location = useLocation();
+  // On phones the sidebar is a drawer that always shows labels. Below 1024px the desktop sidebar starts collapsed,
+  // and the drawer inherited that, so it opened as a column of unlabelled icons.
+  const collapsed = !isMobile && state === "collapsed";
+
+  // Close the drawer once a page is picked; it used to stay over the page just navigated to.
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [location.pathname, isMobile, setOpenMobile]);
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-            <Zap className="h-4 w-4 text-primary-foreground" />
-          </div>
+          <img src="/logo-mark.png" alt={collapsed ? "fitOps" : ""} className="h-8 w-8 shrink-0" />
           {!collapsed && (
-            <span className="text-lg font-bold text-foreground tracking-tight">
-              FitOps
+            // Echoes the logo's lockup: "fit" in brand red, "Ops" in the foreground colour.
+            <span className="text-lg font-extrabold italic tracking-tight">
+              <span className="text-primary">fit</span>
+              <span className="text-foreground">Ops</span>
             </span>
           )}
         </div>
@@ -75,7 +62,7 @@ export function AppSidebar() {
                       to={item.url}
                       end={item.url === "/"}
                       className="gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      activeClassName="bg-sidebar-accent text-primary font-medium"
+                      activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-[inset_3px_0_0_hsl(var(--sidebar-primary))]"
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
                       {!collapsed && <span>{item.title}</span>}
@@ -88,9 +75,11 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-2">
+      <SidebarFooter className={isMobile ? "hidden" : "p-2"}>
         <button
+          type="button"
           onClick={toggleSidebar}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className="flex w-full items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
         >
           <ChevronLeft

@@ -16,7 +16,7 @@ describe("attendance routes", () => {
     Member.create({
       membershipId,
       name,
-      nic: "990000000V",
+      nic: `NIC-${membershipId}`,
       email: `${membershipId.toLowerCase()}@example.com`,
       phone: "0770000000",
       joined: "2026-01-15",
@@ -86,10 +86,44 @@ describe("attendance routes", () => {
   it("allows a check-in when yesterday's record was never checked out", async () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    await AttendanceRecord.create({ memberId, checkIn: yesterday, checkOut: null });
+    const forgotten = await AttendanceRecord.create({ memberId, checkIn: yesterday, checkOut: null });
 
     const res = await request(app).post("/api/attendance/check-in").set(auth()).send({ memberId });
     expect(res.status).toBe(201);
+
+    // The abandoned visit is closed without inventing an exit time.
+    const closed = await AttendanceRecord.findById(forgotten._id);
+    expect(closed?.autoClosed).toBe(true);
+    expect(closed?.checkOut?.getTime()).toBe(yesterday.getTime());
+  });
+
+  it("asks before checking in an expired member, and allows it once confirmed", async () => {
+    await Member.updateOne({ _id: memberId }, { status: "expired" });
+
+    const refused = await request(app).post("/api/attendance/check-in").set(auth()).send({ memberId });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe("MEMBERSHIP_EXPIRED");
+
+    const confirmed = await request(app).post("/api/attendance/check-in").set(auth()).send({ memberId, override: true });
+    expect(confirmed.status).toBe(201);
+  });
+
+  it("refuses a second check-in while a visit is open, even when both requests race", async () => {
+    const [a, b] = await Promise.all([
+      request(app).post("/api/attendance/check-in").set(auth()).send({ memberId }),
+      request(app).post("/api/attendance/check-in").set(auth()).send({ memberId }),
+    ]);
+
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect(await AttendanceRecord.countDocuments({ memberId, checkOut: null })).toBe(1);
+  });
+
+  it("lists a visit in progress even if it started on an earlier day", async () => {
+    const lateLastNight = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    await AttendanceRecord.create({ memberId, checkIn: lateLastNight, checkOut: null });
+
+    const res = await request(app).get("/api/attendance/today").set(auth());
+    expect(res.body.some((r: { checkOut: string | null }) => r.checkOut === null)).toBe(true);
   });
 
   it("checks out an open record and refuses to check out twice", async () => {
@@ -124,7 +158,7 @@ describe("attendance routes", () => {
     await AttendanceRecord.create([
       { memberId, checkIn: earlier, checkOut: null },
       { memberId: other._id, checkIn: later, checkOut: null },
-      { memberId, checkIn: lastWeek, checkOut: null },
+      { memberId, checkIn: lastWeek, checkOut: new Date(lastWeek.getTime() + 3_600_000) },
     ]);
 
     const res = await request(app).get("/api/attendance/today").set(auth());
@@ -147,9 +181,10 @@ describe("attendance routes", () => {
     const morning = daysAgoAt(5, 7);
 
     await AttendanceRecord.create([
-      { memberId, checkIn: evening, checkOut: null },
-      { memberId, checkIn: evening, checkOut: null },
-      { memberId, checkIn: morning, checkOut: null },
+      // Closed visits: a member can have only one open at a time.
+      { memberId, checkIn: evening, checkOut: new Date(evening.getTime() + 3_600_000) },
+      { memberId, checkIn: evening, checkOut: new Date(evening.getTime() + 3_600_000) },
+      { memberId, checkIn: morning, checkOut: new Date(morning.getTime() + 3_600_000) },
     ]);
 
     const res = await request(app).get("/api/attendance/heatmap?days=14").set(auth());

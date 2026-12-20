@@ -3,7 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { connectDb, disconnectDb } from "../config/db.js";
-import { AttendanceRecord, Device, DevicePunch, Member, User } from "../models/index.js";
+import { ActivityLog, AttendanceRecord, Device, DevicePunch, Member, User } from "../models/index.js";
 import { signToken } from "../services/token.service.js";
 
 describe("device routes", () => {
@@ -18,7 +18,7 @@ describe("device routes", () => {
     Member.create({
       membershipId,
       name,
-      nic: "990000000V",
+      nic: `NIC-${membershipId}`,
       email: `${membershipId.toLowerCase()}@example.com`,
       phone: "0770000000",
       joined: "2026-01-15",
@@ -190,6 +190,55 @@ describe("device routes", () => {
       expect((await AttendanceRecord.findOne())?.checkOut).toBeNull();
     });
 
+    /** Like at(), on a day `daysBack` days ago. */
+    const onDay = (daysBack: number, hour: number, minute = 0) => {
+      const d = dayAt(hour, minute, 0, daysBack);
+      const pad = (n: number) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(hour)}:${pad(minute)}:00`;
+    };
+
+    it("closes a visit that runs past midnight instead of opening a second one", async () => {
+      const res = await punch([
+        { biometricId: "17", punchedAt: onDay(3, 23, 50) },
+        { biometricId: "17", punchedAt: onDay(2, 0, 20) },
+      ]);
+
+      expect(res.body.results.map((r: { outcome: string }) => r.outcome)).toEqual(["checked_in", "checked_out"]);
+      expect(await AttendanceRecord.countDocuments()).toBe(1);
+    });
+
+    it("closes a visit abandoned the day before and opens a fresh one", async () => {
+      const res = await punch([
+        { biometricId: "17", punchedAt: onDay(3, 7) },
+        { biometricId: "17", punchedAt: onDay(2, 7) },
+      ]);
+
+      expect(res.body.results.map((r: { outcome: string }) => r.outcome)).toEqual(["checked_in", "checked_in"]);
+      const [first, second] = await AttendanceRecord.find().sort({ checkIn: 1 });
+      expect(first.autoClosed).toBe(true);
+      expect(second.checkOut).toBeNull();
+    });
+
+    it("applies a punch once when the bridge retries the batch concurrently", async () => {
+      const batch = [{ biometricId: "17", punchedAt: at(7, 5) }];
+
+      const [a, b] = await Promise.all([punch(batch), punch(batch)]);
+
+      const outcomes = [a.body.results[0].outcome, b.body.results[0].outcome].sort();
+      expect(outcomes).toEqual(["checked_in", "duplicate"]);
+      expect(await AttendanceRecord.countDocuments()).toBe(1);
+      expect(await DevicePunch.countDocuments({ outcome: "checked_in" })).toBe(1);
+    });
+
+    it("logs a fingerprint visit at the time of the punch, not when the batch arrived", async () => {
+      await ActivityLog.deleteMany({});
+      await punch([{ biometricId: "17", punchedAt: at(7, 5) }]);
+
+      const entry = await ActivityLog.findOne({ type: "attendance.checked_in" });
+      expect(entry?.createdAt.getHours()).toBe(7);
+      expect(entry?.createdAt.getMinutes()).toBe(5);
+    });
+
     it("re-sending the same batch is a no-op", async () => {
       const batch = [{ biometricId: "17", punchedAt: at(7, 5) }];
       await punch(batch);
@@ -241,6 +290,18 @@ describe("device routes", () => {
       await makeMember("John Doe", "GYM-0002", { biometricId: "18", status: "expired" });
       const res = await punch([{ biometricId: "18", punchedAt: at(7, 5) }]);
       expect(res.body.results[0]).toMatchObject({ outcome: "checked_in", membershipStatus: "expired" });
+    });
+
+    it("treats a punch from months ago as a bad clock, not a visit", async () => {
+      const ancient = new Date(Date.now() - 200 * 24 * 60 * 60 * 1000).toISOString();
+      const res = await punch([{ biometricId: "17", punchedAt: ancient }]);
+      expect(res.body.results[0].outcome).toBe("invalid_time");
+      expect(await AttendanceRecord.countDocuments()).toBe(0);
+    });
+
+    it("rejects a date that doesn't exist instead of rolling it over", async () => {
+      const res = await punch([{ biometricId: "17", punchedAt: "2026-02-31T10:00:00" }]);
+      expect(res.status).toBe(400);
     });
 
     it("rejects punches from a clock set in the future", async () => {
@@ -304,6 +365,26 @@ describe("device routes", () => {
       const unlinked = await link(sarah._id, null);
       expect(unlinked.body.biometricId).toBeNull();
       expect((await link(john._id, "17")).status).toBe(200);
+    });
+
+    it("applies a finger's earlier unmatched scans once it's linked", async () => {
+      const sarah = await makeMember("Sarah Connor", "GYM-0001");
+      const scans = await punch([
+        { biometricId: "42", punchedAt: at(7, 5) },
+        { biometricId: "42", punchedAt: at(8, 10) },
+      ]);
+      expect(scans.body.results.map((r: { outcome: string }) => r.outcome)).toEqual(["unknown_member", "unknown_member"]);
+
+      await request(app).patch(`/api/members/${sarah._id}/biometric`).set(admin()).send({ biometricId: "42" });
+
+      const visits = await AttendanceRecord.find({ memberId: sarah._id });
+      expect(visits).toHaveLength(1);
+      expect(visits[0].checkIn.getHours()).toBe(7);
+      expect(visits[0].checkOut?.getHours()).toBe(8);
+      expect(await DevicePunch.countDocuments({ outcome: "unknown_member" })).toBe(0);
+
+      const unmatched = await request(app).get("/api/devices/unmatched-punches").set(admin());
+      expect(unmatched.body).toHaveLength(0);
     });
 
     it("lets any number of members stay unenrolled", async () => {
